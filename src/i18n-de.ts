@@ -514,4 +514,6 @@ export const DE: Record<string, string> = {
   "While ClipManager is under review by Google, every upload stays private.": "Solange Google ClipManager prüft, bleibt jeder Upload privat.",
   "While ClipManager is under review by TikTok, direct posts need a private account and are visible only to you. Use drafts to post publicly.": "Solange TikTok ClipManager prüft, brauchen direkte Posts ein privates Konto und sind nur für dich sichtbar. Für öffentliche Posts nutze die Entwürfe.",
   "Your Instagram account must be Professional (Creator or Business) and added as a tester by the developer.": "Dein Instagram-Konto muss ein Profi-Konto (Creator oder Business) sein und vom Entwickler als Tester eingetragen werden.",
+  "Coming soon": "Kommt bald",
+  "Sign-in with Instagram comes in a later update. Until then, advanced users can connect with an access token below.": "Die Anmeldung mit Instagram kommt mit einem späteren Update. Bis dahin können Fortgeschrittene sich unten mit einem Zugriffstoken verbinden.",
 };

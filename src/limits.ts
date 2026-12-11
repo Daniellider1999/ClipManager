@@ -21,7 +21,7 @@ export interface Limits {
 }
 
 /** The current limits for one platform, or null when there are none. */
-export function limits(p: Platform): Limits | null {
+export function limits(p: Platform, builtIn = true): Limits | null {
   const items: string[] = [];
   if (p === "youtube") {
     if (PENDING.googleTesting) items.push(t("Sign-in only works for Google accounts the developer has added as testers."));
@@ -39,6 +39,12 @@ export function limits(p: Platform): Limits | null {
     }
     if (!items.length) return null;
     return { status: PENDING.tiktokReview ? t("Under review by TikTok") : t("Direct posting under review by TikTok"), items };
+  }
+  if (!builtIn) {
+    return {
+      status: t("Coming soon"),
+      items: [t("Sign-in with Instagram comes in a later update. Until then, advanced users can connect with an access token below.")],
+    };
   }
   return {
     status: t("Tester access"),

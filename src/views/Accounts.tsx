@@ -103,7 +103,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                   <div className="hint">{t("It never posts without your action. You can remove access any time.")}</div>
                 </div>
                 {(() => {
-                  const l = limits(p);
+                  const l = limits(p, builtIn(p) || ownKeys(p));
                   return l && (
                     <div className="acct-limits">
                       <div className="acct-limits-h">{t("Current limits")} · <b>{l.status}</b></div>
