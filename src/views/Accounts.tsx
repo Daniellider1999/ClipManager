@@ -14,6 +14,12 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
   return <a href="#" onClick={(e) => { e.preventDefault(); openUrl(href); }}>{children}</a>;
 }
 
+/** Puts a link where "{link}" stands in a translated sentence. */
+function withLink(text: string, href: string, label: string) {
+  const [a, b = ""] = text.split("{link}");
+  return <>{a}<Link href={href}>{label}</Link>{b}</>;
+}
+
 function Copy({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
@@ -111,6 +117,20 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                     </div>
                   );
                 })()}
+
+                {p === "instagram" && builtIn(p) && (
+                  <details className="acct-setup" open={!acc}>
+                    <summary>{t("Before you sign in: one-time setup (about 5 minutes)")}</summary>
+                    <ol className="steps">
+                      <li>{t("Send the ClipManager developer the name or profile link of your Facebook account. While ClipManager is in test mode at Meta, only Facebook accounts added as testers can sign in.")}</li>
+                      <li>{withLink(t("You'll get a tester invitation. Log in to Facebook and accept it at {link}. If Meta asks you to register as a developer first, do that (it's free)."), "https://developers.facebook.com/requests/", "developers.facebook.com/requests")}</li>
+                      <li>{t("Switch your Instagram to a professional account: in the Instagram app, open Settings › Account type and tools › Switch to professional account and choose Creator. Your profile becomes public.")}</li>
+                      <li>{withLink(t("Add your Instagram to a business portfolio: open {link}, create a portfolio if you don't have one (free, any name), then go to Settings › Accounts › Instagram accounts › Add and log in with your Instagram."), "https://business.facebook.com/latest/settings/instagram_account", "business.facebook.com")}</li>
+                      <li>{t("Click \"Sign in with Instagram\" below, continue with your Facebook account, choose your business portfolio and your Instagram account, then approve.")}</li>
+                    </ol>
+                    <div className="hint">{t("If you see \"App not active\", your Facebook account isn't a tester yet (step 1–2). If your Instagram account isn't listed, it isn't professional or not in the portfolio yet (step 3–4).")}</div>
+                  </details>
+                )}
 
                 {canSignIn(p) ? (
                   <div className="row">
