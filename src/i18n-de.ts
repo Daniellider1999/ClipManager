@@ -505,7 +505,7 @@ export const DE: Record<string, string> = {
   "Posting directly only works while your TikTok account is set to private, and only you can see the post.": "Direktes Posten klappt nur, solange dein TikTok-Konto privat ist, und nur du siehst den Post.",
   "Reels are posted publicly as usual.": "Reels werden ganz normal öffentlich gepostet.",
   "Sign-in is not open to every TikTok account yet.": "Die Anmeldung ist noch nicht für jedes TikTok-Konto offen.",
-  "Sign-in only works for Google accounts the developer has added as testers.": "Anmelden können sich nur Google-Konten, die der Entwickler als Tester eingetragen hat.",
+  "At sign-in Google warns that the app isn't verified yet: click \"Advanced\", then \"Go to ClipManager\".": "Beim Anmelden warnt Google, dass die App noch nicht bestätigt ist: auf „Erweitert“ und dann „Weiter zu ClipManager“ klicken.",
   "Tester access": "Zugang für Tester",
   "To post publicly, choose \"Send to TikTok drafts\" and finish in the TikTok app on your phone (drafts don't show on the TikTok website).": "Für öffentliche Posts wähle „In TikTok-Entwürfe senden“ und poste in der TikTok-App auf dem Handy fertig (auf der TikTok-Website erscheinen die Entwürfe nicht).",
   "Under review by Google": "Wird von Google geprüft",

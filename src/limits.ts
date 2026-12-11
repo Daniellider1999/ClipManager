@@ -5,8 +5,8 @@ import type { Platform } from "./types";
 import { t } from "./i18n";
 
 export const PENDING = {
-  /** Google: app still in "Testing" (only listed test users can sign in). */
-  googleTesting: true,
+  /** Google: app published but not verified yet (sign-in shows an "unverified app" warning). */
+  googleUnverified: true,
   /** Google: app verification + YouTube API audit (uploads locked private, ~6 uploads/day in total). */
   youtubeAudit: true,
   /** TikTok: app review (sign-in not open to everyone). */
@@ -24,7 +24,7 @@ export interface Limits {
 export function limits(p: Platform, builtIn = true): Limits | null {
   const items: string[] = [];
   if (p === "youtube") {
-    if (PENDING.googleTesting) items.push(t("Sign-in only works for Google accounts the developer has added as testers."));
+    if (PENDING.googleUnverified) items.push(t("At sign-in Google warns that the app isn't verified yet: click \"Advanced\", then \"Go to ClipManager\"."));
     if (PENDING.youtubeAudit) {
       items.push(t("Uploads stay private: YouTube locks them, so they can't be made public later."));
       items.push(t("About 6 uploads a day in total, shared by all ClipManager users."));
