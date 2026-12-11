@@ -448,6 +448,8 @@ export const DE: Record<string, string> = {
   "Version {v}": "Version {v}",
   "Check for updates": "Nach Updates suchen",
   "Release notes": "Versionshinweise",
+  "Privacy Policy": "Datenschutz",
+  "Terms of Service": "Nutzungsbedingungen",
 
   // Updates
   "You have the latest version.": "Du hast die neueste Version.",

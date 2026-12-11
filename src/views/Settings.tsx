@@ -273,6 +273,8 @@ function About() {
         <div className="row" style={{ gap: 8 }}>
           <button className="btn sm" onClick={() => window.dispatchEvent(new Event("clipmanager:check-update"))}><IconDownload size={14} />{t("Check for updates")}</button>
           <button className="btn ghost sm" onClick={() => openUrl("https://github.com/Daniellider1999/ClipManager/releases")}>{t("Release notes")}</button>
+          <button className="btn ghost sm" onClick={() => openUrl("https://daniellider1999.github.io/ClipManager/privacy.html")}>{t("Privacy Policy")}</button>
+          <button className="btn ghost sm" onClick={() => openUrl("https://daniellider1999.github.io/ClipManager/terms.html")}>{t("Terms of Service")}</button>
         </div>
       </Row>
     </Section>
