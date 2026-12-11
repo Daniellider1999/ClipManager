@@ -10,11 +10,8 @@ const SCOPES: &str = "https://www.googleapis.com/auth/youtube.upload https://www
 const API: &str = "https://www.googleapis.com/youtube/v3";
 const CHUNK: u64 = 8 * 1024 * 1024; // multiple of 256 KiB, as Google requires
 
-fn need_creds(st: &AppState, s: &Settings) -> Res<()> {
-    if s.google_client_id.trim().is_empty() || s.google_client_secret.trim().is_empty() {
-        return Err(st.tr("Add your Google client ID and secret under Accounts › API setup first", "Trage zuerst deine Google-Client-ID und das Secret unter Konten ein"));
-    }
-    Ok(())
+fn need_creds(st: &AppState, s: &Settings) -> Res<crate::creds::Creds> {
+    crate::creds::google(s).ok_or_else(|| st.tr("Add your Google client ID and secret under Accounts › Use your own API keys first", "Trage zuerst deine Google-Client-ID und das Secret unter Konten › Eigene API-Schlüssel ein"))
 }
 
 async fn token_request(st: &AppState, form: &[(&str, &str)]) -> Res<Value> {
@@ -27,12 +24,12 @@ async fn token_request(st: &AppState, form: &[(&str, &str)]) -> Res<Value> {
 
 pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
     let s = st.settings();
-    need_creds(st, &s)?;
+    let c = need_creds(st, &s)?;
     let verifier = oauth::random_string(64);
     let state = oauth::random_string(24);
     let mut url = url::Url::parse("https://accounts.google.com/o/oauth2/v2/auth").unwrap();
     url.query_pairs_mut()
-        .append_pair("client_id", s.google_client_id.trim())
+        .append_pair("client_id", c.id.as_str())
         .append_pair("redirect_uri", &oauth::redirect_uri())
         .append_pair("response_type", "code")
         .append_pair("scope", SCOPES)
@@ -47,8 +44,8 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
         st,
         &[
             ("code", code.as_str()),
-            ("client_id", s.google_client_id.trim()),
-            ("client_secret", s.google_client_secret.trim()),
+            ("client_id", c.id.as_str()),
+            ("client_secret", c.secret.as_str()),
             ("redirect_uri", redirect.as_str()),
             ("grant_type", "authorization_code"),
             ("code_verifier", verifier.as_str()),
@@ -77,12 +74,12 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
 
 pub async fn refresh(st: &AppState, refresh_token: &str) -> Res<TokenSet> {
     let s = st.settings();
-    need_creds(st, &s)?;
+    let c = need_creds(st, &s)?;
     let v = token_request(
         st,
         &[
-            ("client_id", s.google_client_id.trim()),
-            ("client_secret", s.google_client_secret.trim()),
+            ("client_id", c.id.as_str()),
+            ("client_secret", c.secret.as_str()),
             ("refresh_token", refresh_token),
             ("grant_type", "refresh_token"),
         ],

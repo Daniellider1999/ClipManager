@@ -1,4 +1,5 @@
 mod commands;
+mod creds;
 mod instagram;
 mod net;
 mod oauth;
@@ -81,6 +82,7 @@ pub fn run() {
             commands::update_clip_meta,
             commands::set_clip_stage,
             commands::connect_account,
+            commands::builtin_creds,
             commands::disconnect_account,
             commands::account_overview,
             commands::tiktok_creator_info,

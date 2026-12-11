@@ -29,6 +29,8 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
   const [s, setS] = useState<Settings>(store.settings);
   const [busy, setBusy] = useState<Platform | null>(null);
   const [igToken, setIgToken] = useState("");
+  const [builtin, setBuiltin] = useState({ google: false, tiktok: false, instagram: false });
+  useEffect(() => { api.builtinCreds().then(setBuiltin).catch(() => {}); }, []);
     useEffect(() => setS(store.settings), [store.settings]);
 
   const dirty = JSON.stringify(s) !== JSON.stringify(store.settings);
@@ -40,11 +42,11 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
     }
   };
 
-  async function connect(p: Platform) {
+  async function connect(p: Platform, token?: string) {
     if (dirty) await save();
     setBusy(p);
     try {
-      await api.connect(p, p === "instagram" ? igToken : undefined);
+      await api.connect(p, token);
       setIgToken("");
       toast(t("{platform} connected", { platform: META[p].label }), "ok");
     } catch (e) {
@@ -54,8 +56,16 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
     }
   }
 
-  const hasCreds = (p: Platform) =>
-    p === "youtube" ? !!(s.googleClientId && s.googleClientSecret) : p === "tiktok" ? !!(s.tiktokClientKey && s.tiktokClientSecret) : true;
+  const ownKeys = (p: Platform) =>
+    p === "youtube" ? !!(s.googleClientId && s.googleClientSecret) : p === "tiktok" ? !!(s.tiktokClientKey && s.tiktokClientSecret) : false;
+  const builtIn = (p: Platform) => (p === "youtube" ? builtin.google : p === "tiktok" ? builtin.tiktok : builtin.instagram);
+  const canSignIn = (p: Platform) => builtIn(p) || ownKeys(p);
+  const who = (p: Platform) => (p === "youtube" ? "Google" : p === "tiktok" ? "TikTok" : "Instagram");
+  const uses: Record<Platform, string[]> = {
+    youtube: [t("Upload videos to your channel as Shorts"), t("Read your channel name and your videos' statistics")],
+    tiktok: [t("Read your profile and follower counts"), t("Post videos with the settings you choose before each post"), t("Read your videos' statistics")],
+    instagram: [t("Read your profile"), t("Publish Reels you choose to post"), t("Read insights for your own posts")],
+  };
 
   return (
     <main className="main">
@@ -83,64 +93,67 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                   <div className="spacer" />
                   {acc && <button className="btn sm" onClick={() => api.disconnect(p)}>{t("Disconnect")}</button>}
                 </div>
-                {expiring && <div className="warn-t">{t("The Instagram token runs out soon: paste a fresh one below.")}</div>}
+                {expiring && <div className="warn-t">{t("The Instagram sign-in runs out soon: sign in again.")}</div>}
 
-                {p === "youtube" && (
-                  <>
-                    <details open={!hasCreds(p)}>
-                      <summary>{t("API setup (once)")}</summary>
+                <div className="acct-uses">
+                  <div className="hint">{t("ClipManager will be able to:")}</div>
+                  <ul>{uses[p].map((u) => <li key={u}>{u}</li>)}</ul>
+                  <div className="hint">{t("It never posts without your action. You can remove access any time.")}</div>
+                </div>
+                {p === "instagram" && builtIn(p) && !acc && (
+                  <div className="hint">{t("Needs an Instagram Professional (Creator or Business) account. While ClipManager is in tester mode, your account must also be added as a tester by the developer.")}</div>
+                )}
+
+                {canSignIn(p) ? (
+                  <div className="row">
+                    <button className="btn primary" disabled={busy !== null} onClick={() => connect(p)}>
+                      {busy === p ? t("Waiting for your browser…") : acc ? t("Switch account") : t("Sign in with {who}", { who: who(p) })}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="hint">{t("This build has no built-in {who} access. Add your own API keys below.", { who: who(p) })}</div>
+                )}
+
+                <details open={!canSignIn(p) && p !== "instagram"}>
+                  <summary>{p === "instagram" ? t("Use an access token instead (advanced)") : t("Use your own API keys (advanced)")}</summary>
+                  {p === "youtube" && (
+                    <>
                       <ol className="steps">
                         <li>{t("In {link}, create a project.").split("{link}")[0]}<Link href="https://console.cloud.google.com/projectcreate">Google Cloud Console</Link>{t("In {link}, create a project.").split("{link}")[1]}</li>
                         <li>{t("Enable the {link}.").split("{link}")[0]}<Link href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</Link>{t("Enable the {link}.").split("{link}")[1]}</li>
                         <li>{t("Under Google Auth Platform, set up the consent screen (External) and set its publishing status to In production. In Testing, Google signs you out every 7 days.")}</li>
                         <li>{t("Under Clients, create an OAuth client of type Desktop app and paste its ID and secret here.")}</li>
                       </ol>
-                      <div className="hint">{t("Google keeps uploads from new API projects private until the project passes the free YouTube API audit. Each upload uses 1,600 of the 10,000 daily quota units, so about 6 uploads a day.")} <Link href="https://support.google.com/youtube/contact/yt_api_form">{t("Audit form")}</Link></div>
-                    </details>
-                    <label className="field"><span>{t("Client ID")}</span><input className="input" type="text" value={s.googleClientId} onChange={(e) => setS({ ...s, googleClientId: e.target.value.trim() })} /></label>
-                    <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.googleClientSecret} onChange={(e) => setS({ ...s, googleClientSecret: e.target.value.trim() })} /></label>
-                  </>
-                )}
-
-                {p === "tiktok" && (
-                  <>
-                    <details open={!hasCreds(p)}>
-                      <summary>{t("API setup (once)")}</summary>
+                      <label className="field"><span>{t("Client ID")}</span><input className="input" type="text" value={s.googleClientId} onChange={(e) => setS({ ...s, googleClientId: e.target.value.trim() })} /></label>
+                      <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.googleClientSecret} onChange={(e) => setS({ ...s, googleClientSecret: e.target.value.trim() })} /></label>
+                    </>
+                  )}
+                  {p === "tiktok" && (
+                    <>
                       <ol className="steps">
                         <li>{t("On {link}, create an app with the Desktop platform.").split("{link}")[0]}<Link href="https://developers.tiktok.com/apps">TikTok for Developers</Link>{t("On {link}, create an app with the Desktop platform.").split("{link}")[1]}</li>
                         <li>{t("Add the products Login Kit and Content Posting API (switch on Direct Post), with the scopes user.info.basic, user.info.profile, user.info.stats, video.list, video.publish and video.upload.")}</li>
                         <li>{t("Add this redirect URI to Login Kit:")}</li>
                       </ol>
                       <Copy text={REDIRECT} />
-                      <div className="hint" style={{ marginTop: 8 }}>{t("Until TikTok audits your app, posts are visible only to you, and your TikTok account must be set to private while posting. \"Send to TikTok drafts\" works without that limit.")}</div>
-                    </details>
-                    <label className="field"><span>{t("Client key")}</span><input className="input" type="text" value={s.tiktokClientKey} onChange={(e) => setS({ ...s, tiktokClientKey: e.target.value.trim() })} /></label>
-                    <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.tiktokClientSecret} onChange={(e) => setS({ ...s, tiktokClientSecret: e.target.value.trim() })} /></label>
-                  </>
-                )}
-
-                {p === "instagram" && (
-                  <>
-                    <details open={!acc}>
-                      <summary>{t("How to get the access token")}</summary>
+                      <label className="field"><span>{t("Client key")}</span><input className="input" type="text" value={s.tiktokClientKey} onChange={(e) => setS({ ...s, tiktokClientKey: e.target.value.trim() })} /></label>
+                      <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.tiktokClientSecret} onChange={(e) => setS({ ...s, tiktokClientSecret: e.target.value.trim() })} /></label>
+                    </>
+                  )}
+                  {p === "instagram" && (
+                    <>
                       <ol className="steps">
                         <li>{t("Make the Instagram account a Professional (Creator or Business) account in the Instagram app.")}</li>
                         <li>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[0]}<Link href="https://developers.facebook.com/apps/creation/">Meta for Developers</Link>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[1]}</li>
                         <li>{t("Under App roles › Roles, add your account as an Instagram tester and accept the invite in Instagram.")}</li>
                         <li>{t("In API setup with Instagram login, press Generate token next to your account, sign in and paste the token below. Allow content publishing and insights.")}</li>
                       </ol>
-                      <div className="hint">{t("Tokens last 60 days; ClipManager renews it automatically each week as long as it runs now and then.")}</div>
-                    </details>
-                    <label className="field"><span>{acc ? t("Replace access token") : t("Access token")}</span><input className="input" type="password" value={igToken} onChange={(e) => setIgToken(e.target.value.trim())} placeholder="IGAA…" /></label>
-                  </>
-                )}
-
-                {(!acc || p === "instagram") && (
-                  <button className="btn primary" disabled={busy !== null || !hasCreds(p) || (p === "instagram" && !igToken)} onClick={() => connect(p)}>
-                    {busy === p ? (p === "instagram" ? t("Checking…") : t("Waiting for your browser…")) : p === "instagram" ? (acc ? t("Use new token") : t("Connect Instagram")) : t("Sign in with {who}", { who: p === "youtube" ? "Google" : "TikTok" })}
-                  </button>
-                )}
-                {acc && p !== "instagram" && <button className="btn" disabled={busy !== null} onClick={() => connect(p)}>{busy === p ? t("Waiting for your browser…") : t("Switch account")}</button>}
+                      <label className="field"><span>{t("Access token")}</span><input className="input" type="password" value={igToken} onChange={(e) => setIgToken(e.target.value.trim())} placeholder="IGAA…" /></label>
+                      <button className="btn" disabled={busy !== null || !igToken} onClick={() => connect(p, igToken)}>{busy === p ? t("Checking…") : t("Use this token")}</button>
+                    </>
+                  )}
+                  {p !== "instagram" && <div className="hint" style={{ marginTop: 8 }}>{t("Your own keys replace ClipManager's built-in access for this platform.")}</div>}
+                </details>
               </section>
             );
           })}

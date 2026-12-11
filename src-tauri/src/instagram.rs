@@ -1,5 +1,6 @@
-//! Instagram API with Instagram Login: token from the Meta app dashboard, resumable Reels upload, stats.
+//! Instagram API with Instagram Login: browser sign-in (or a token from the Meta app dashboard), resumable Reels upload, stats.
 use crate::net::{self, JobCtx, Outcome};
+use crate::oauth;
 use crate::state::{now_ms, Account, AppState, ErrCtx, JobStatus, Platform, Res};
 use crate::types::{num, Overview, TokenSet, VideoStat};
 use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH};
@@ -7,6 +8,56 @@ use serde_json::Value;
 
 const API: &str = "https://graph.instagram.com/v23.0";
 const LONG_LIVED_SECS: i64 = 60 * 24 * 3600;
+const SCOPES: &str = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
+/// Instagram only redirects to https, so a tiny page on the project site forwards the answer
+/// to the app's loopback listener (docs/callback.html).
+pub const REDIRECT: &str = "https://daniellider1999.github.io/ClipManager/callback.html";
+
+/// Browser sign-in with ClipManager's own Meta app: code -> short-lived -> 60-day token.
+pub async fn connect_oauth(st: &AppState) -> Res<(Account, TokenSet)> {
+    let c = crate::creds::instagram().ok_or_else(|| st.tr("This build has no Instagram app; paste an access token instead", "Dieser Build hat keine Instagram-App; füge stattdessen einen Zugriffstoken ein"))?;
+    let state = oauth::random_string(24);
+    let mut url = url::Url::parse("https://www.instagram.com/oauth/authorize").unwrap();
+    url.query_pairs_mut()
+        .append_pair("client_id", &c.id)
+        .append_pair("redirect_uri", REDIRECT)
+        .append_pair("response_type", "code")
+        .append_pair("scope", SCOPES)
+        .append_pair("state", &state)
+        .append_pair("enable_fb_login", "0")
+        .append_pair("force_reauth", "true");
+    let code = oauth::authorize(&st.app, url.as_str(), &state).await?;
+    let code = code.trim_end_matches("#_");
+    let r = st
+        .http
+        .post("https://api.instagram.com/oauth/access_token")
+        .form(&[("client_id", c.id.as_str()), ("client_secret", c.secret.as_str()), ("grant_type", "authorization_code"), ("redirect_uri", REDIRECT), ("code", code)])
+        .send()
+        .await
+        .ctx("Instagram sign-in")?;
+    if !r.status().is_success() {
+        return Err(net::api_error("Instagram", r).await);
+    }
+    let v: Value = r.json().await.ctx("Instagram sign-in")?;
+    let short = v["access_token"].as_str().or(v["data"][0]["access_token"].as_str()).ok_or("Instagram gave no token")?.to_string();
+    let r = st
+        .http
+        .get("https://graph.instagram.com/access_token")
+        .query(&[("grant_type", "ig_exchange_token"), ("client_secret", c.secret.as_str()), ("access_token", short.as_str())])
+        .send()
+        .await
+        .ctx("Instagram sign-in")?;
+    if !r.status().is_success() {
+        return Err(net::api_error("Instagram", r).await);
+    }
+    let v: Value = r.json().await.ctx("Instagram sign-in")?;
+    let long = v["access_token"].as_str().ok_or("Instagram gave no long-lived token")?.to_string();
+    let secs = v["expires_in"].as_i64().unwrap_or(LONG_LIVED_SECS);
+    let (mut acc, mut tokens) = connect(st, &long).await?;
+    acc.token_expires_at = net::expires_at(secs);
+    tokens.expires_in = secs;
+    Ok((acc, tokens))
+}
 
 async fn get(st: &AppState, token: &str, path: &str, fields: &[(&str, &str)]) -> Res<Value> {
     let r = st

@@ -100,11 +100,19 @@ pub fn update_clip_meta(state: St, id: String, duration: f64, width: u32, height
 }
 
 #[tauri::command]
+pub fn builtin_creds() -> crate::creds::Builtin {
+    crate::creds::builtin()
+}
+
+#[tauri::command]
 pub async fn connect_account(state: St<'_>, platform: Platform, token: Option<String>) -> Res<Store> {
     let (acc, tokens) = match platform {
         Platform::Youtube => youtube::connect(&state).await?,
         Platform::Tiktok => tiktok::connect(&state).await?,
-        Platform::Instagram => instagram::connect(&state, token.as_deref().unwrap_or("")).await?,
+        Platform::Instagram => match token.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+            Some(t) => instagram::connect(&state, t).await?,
+            None => instagram::connect_oauth(&state).await?,
+        },
     };
     secrets::clear(platform);
     state.set_account(acc);

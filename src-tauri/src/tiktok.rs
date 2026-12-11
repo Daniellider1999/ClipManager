@@ -12,11 +12,8 @@ const MIN_CHUNK: u64 = 5 * 1024 * 1024;
 const CHUNK: u64 = 10 * 1024 * 1024;
 const MAX_CHUNK: u64 = 64 * 1024 * 1024;
 
-fn need_creds(st: &AppState, s: &Settings) -> Res<()> {
-    if s.tiktok_client_key.trim().is_empty() || s.tiktok_client_secret.trim().is_empty() {
-        return Err(st.tr("Add your TikTok client key and secret under Accounts › API setup first", "Trage zuerst deinen TikTok-Client-Key und das Secret unter Konten ein"));
-    }
-    Ok(())
+fn need_creds(st: &AppState, s: &Settings) -> Res<crate::creds::Creds> {
+    crate::creds::tiktok(s).ok_or_else(|| st.tr("Add your TikTok client key and secret under Accounts › Use your own API keys first", "Trage zuerst deinen TikTok-Client-Key und das Secret unter Konten › Eigene API-Schlüssel ein"))
 }
 
 fn tokens_from(v: &Value) -> Res<TokenSet> {
@@ -61,12 +58,12 @@ async fn call(st: &AppState, token: &str, req: reqwest::RequestBuilder) -> Res<V
 
 pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
     let s = st.settings();
-    need_creds(st, &s)?;
+    let c = need_creds(st, &s)?;
     let verifier = oauth::random_string(64);
     let state = oauth::random_string(24);
     let mut url = url::Url::parse("https://www.tiktok.com/v2/auth/authorize/").unwrap();
     url.query_pairs_mut()
-        .append_pair("client_key", s.tiktok_client_key.trim())
+        .append_pair("client_key", c.id.as_str())
         .append_pair("scope", SCOPES)
         .append_pair("response_type", "code")
         .append_pair("redirect_uri", &oauth::redirect_uri())
@@ -78,8 +75,8 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
     let v = token_request(
         st,
         &[
-            ("client_key", s.tiktok_client_key.trim()),
-            ("client_secret", s.tiktok_client_secret.trim()),
+            ("client_key", c.id.as_str()),
+            ("client_secret", c.secret.as_str()),
             ("code", code.as_str()),
             ("grant_type", "authorization_code"),
             ("redirect_uri", redirect.as_str()),
@@ -105,12 +102,12 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
 
 pub async fn refresh(st: &AppState, refresh_token: &str) -> Res<TokenSet> {
     let s = st.settings();
-    need_creds(st, &s)?;
+    let c = need_creds(st, &s)?;
     let v = token_request(
         st,
         &[
-            ("client_key", s.tiktok_client_key.trim()),
-            ("client_secret", s.tiktok_client_secret.trim()),
+            ("client_key", c.id.as_str()),
+            ("client_secret", c.secret.as_str()),
             ("grant_type", "refresh_token"),
             ("refresh_token", refresh_token),
         ],

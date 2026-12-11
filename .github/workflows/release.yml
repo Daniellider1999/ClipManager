@@ -47,6 +47,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          CM_GOOGLE_CLIENT_ID: ${{ secrets.CM_GOOGLE_CLIENT_ID }}
+          CM_GOOGLE_CLIENT_SECRET: ${{ secrets.CM_GOOGLE_CLIENT_SECRET }}
+          CM_TIKTOK_CLIENT_KEY: ${{ secrets.CM_TIKTOK_CLIENT_KEY }}
+          CM_TIKTOK_CLIENT_SECRET: ${{ secrets.CM_TIKTOK_CLIENT_SECRET }}
+          CM_IG_APP_ID: ${{ secrets.CM_IG_APP_ID }}
+          CM_IG_APP_SECRET: ${{ secrets.CM_IG_APP_SECRET }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: ClipManager ${{ github.ref_name }}

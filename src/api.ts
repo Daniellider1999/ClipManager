@@ -12,6 +12,7 @@ export const api = {
   updateClipMeta: (id: string, duration: number, width: number, height: number) =>
     invoke<void>("update_clip_meta", { id, duration, width, height }),
   connect: (platform: Platform, token?: string) => invoke<Store>("connect_account", { platform, token: token ?? null }),
+  builtinCreds: () => invoke<{ google: boolean; tiktok: boolean; instagram: boolean }>("builtin_creds"),
   disconnect: (platform: Platform) => invoke<Store>("disconnect_account", { platform }),
   overview: (platform: Platform) => invoke<Overview>("account_overview", { platform }),
   creatorInfo: () => invoke<CreatorInfo>("tiktok_creator_info"),

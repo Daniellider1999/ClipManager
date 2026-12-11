@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>Signing in – ClipManager</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"></head>
+<body><main><div class="wrap" style="text-align:center;padding-top:80px">
+<h1>Finishing sign-in…</h1>
+<p class="meta" id="msg">Handing the sign-in back to ClipManager on this computer.</p>
+</div></main>
+<script>
+// Instagram only redirects to https pages. This page passes the answer straight on to the
+// ClipManager app listening on this computer (127.0.0.1); nothing is stored or sent anywhere else.
+(function () {
+  var q = location.search;
+  if (!q) { document.getElementById("msg").textContent = "Nothing to hand over. Start the sign-in from ClipManager."; return; }
+  location.replace("http://127.0.0.1:47615/callback" + q);
+})();
+</script>
+</body></html>
