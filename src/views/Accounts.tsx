@@ -155,7 +155,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                         <li>{t("Make the Instagram account a Professional (Creator or Business) account in the Instagram app.")}</li>
                         <li>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[0]}<Link href="https://developers.facebook.com/apps/creation/">Meta for Developers</Link>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[1]}</li>
                         <li>{t("Under App roles › Roles, add your account as an Instagram tester and accept the invite in Instagram.")}</li>
-                        <li>{t("In API setup with Instagram login, press Generate token next to your account, sign in and paste the token below. Allow content publishing and insights.")}</li>
+                        <li>{t("In the Instagram use case's API setup, generate an access token for your account (allow content publishing and insights) and paste it below.")}</li>
                       </ol>
                       <label className="field"><span>{t("Access token")}</span><input className="input" type="password" value={igToken} onChange={(e) => setIgToken(e.target.value.trim())} placeholder="IGAA…" /></label>
                       <button className="btn" disabled={busy !== null || !igToken} onClick={() => connect(p, igToken)}>{busy === p ? t("Checking…") : t("Use this token")}</button>

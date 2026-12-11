@@ -1,4 +1,9 @@
-//! Instagram API with Instagram Login: browser sign-in (or a token from the Meta app dashboard), resumable Reels upload, stats.
+//! Instagram: sign-in through Meta's Unified login (Facebook Login for Business with ClipManager's
+//! configuration), or a pasted access token; resumable Reels upload; stats.
+//!
+//! Two token kinds exist and pick the API host:
+//! - Unified login (system-user token, starts with "EA"): graph.facebook.com, never expires.
+//! - Instagram Login (user token, starts with "IG", e.g. pasted from the dashboard): graph.instagram.com, 60 days.
 use crate::net::{self, JobCtx, Outcome};
 use crate::oauth;
 use crate::state::{now_ms, Account, AppState, ErrCtx, JobStatus, Platform, Res};
@@ -6,32 +11,47 @@ use crate::types::{num, Overview, TokenSet, VideoStat};
 use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH};
 use serde_json::Value;
 
-const API: &str = "https://graph.instagram.com/v23.0";
+const VERSION: &str = "v23.0";
 const LONG_LIVED_SECS: i64 = 60 * 24 * 3600;
-const SCOPES: &str = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights";
-/// Instagram only redirects to https, so a tiny page on the project site forwards the answer
+/// Unified-login tokens don't expire; keep a far-off date so nothing nags about renewing.
+const NEVER_SECS: i64 = 10 * 365 * 24 * 3600;
+/// Meta only redirects to https, so a tiny page on the project site forwards the answer
 /// to the app's loopback listener (docs/callback.html).
 pub const REDIRECT: &str = "https://daniellider1999.github.io/ClipManager/callback.html";
 
-/// Browser sign-in with ClipManager's own Meta app: code -> short-lived -> 60-day token.
+/// Tokens from Instagram Login start with "IG"; everything else is a Facebook-host token.
+pub fn is_ig_token(token: &str) -> bool {
+    token.starts_with("IG")
+}
+
+fn api(token: &str) -> String {
+    if is_ig_token(token) {
+        format!("https://graph.instagram.com/{VERSION}")
+    } else {
+        format!("https://graph.facebook.com/{VERSION}")
+    }
+}
+
+/// Browser sign-in through Meta's Unified login: the person logs in with Instagram or Facebook,
+/// picks their Instagram account and approves; ClipManager gets a token that doesn't expire.
 pub async fn connect_oauth(st: &AppState) -> Res<(Account, TokenSet)> {
     let c = crate::creds::instagram().ok_or_else(|| st.tr("This build has no Instagram app; paste an access token instead", "Dieser Build hat keine Instagram-App; füge stattdessen einen Zugriffstoken ein"))?;
+    let config_id = crate::creds::instagram_config().ok_or_else(|| st.tr("This build has no Instagram sign-in configuration", "Dieser Build hat keine Instagram-Anmeldekonfiguration"))?;
     let state = oauth::random_string(24);
-    let mut url = url::Url::parse("https://www.instagram.com/oauth/authorize").unwrap();
+    let mut url = url::Url::parse(&format!("https://www.facebook.com/{VERSION}/dialog/oauth")).unwrap();
     url.query_pairs_mut()
         .append_pair("client_id", &c.id)
+        .append_pair("config_id", &config_id)
         .append_pair("redirect_uri", REDIRECT)
         .append_pair("response_type", "code")
-        .append_pair("scope", SCOPES)
-        .append_pair("state", &state)
-        .append_pair("enable_fb_login", "0")
-        .append_pair("force_reauth", "true");
+        .append_pair("override_default_response_type", "true")
+        .append_pair("state", &state);
     let code = oauth::authorize(&st.app, url.as_str(), &state).await?;
-    let code = code.trim_end_matches("#_");
+    let code = code.trim_end_matches("#_=_").trim_end_matches("#_");
     let r = st
         .http
-        .post("https://api.instagram.com/oauth/access_token")
-        .form(&[("client_id", c.id.as_str()), ("client_secret", c.secret.as_str()), ("grant_type", "authorization_code"), ("redirect_uri", REDIRECT), ("code", code)])
+        .get(format!("https://graph.facebook.com/{VERSION}/oauth/access_token"))
+        .query(&[("client_id", c.id.as_str()), ("client_secret", c.secret.as_str()), ("redirect_uri", REDIRECT), ("code", code)])
         .send()
         .await
         .ctx("Instagram sign-in")?;
@@ -39,21 +59,9 @@ pub async fn connect_oauth(st: &AppState) -> Res<(Account, TokenSet)> {
         return Err(net::api_error("Instagram", r).await);
     }
     let v: Value = r.json().await.ctx("Instagram sign-in")?;
-    let short = v["access_token"].as_str().or(v["data"][0]["access_token"].as_str()).ok_or("Instagram gave no token")?.to_string();
-    let r = st
-        .http
-        .get("https://graph.instagram.com/access_token")
-        .query(&[("grant_type", "ig_exchange_token"), ("client_secret", c.secret.as_str()), ("access_token", short.as_str())])
-        .send()
-        .await
-        .ctx("Instagram sign-in")?;
-    if !r.status().is_success() {
-        return Err(net::api_error("Instagram", r).await);
-    }
-    let v: Value = r.json().await.ctx("Instagram sign-in")?;
-    let long = v["access_token"].as_str().ok_or("Instagram gave no long-lived token")?.to_string();
-    let secs = v["expires_in"].as_i64().unwrap_or(LONG_LIVED_SECS);
-    let (mut acc, mut tokens) = connect(st, &long).await?;
+    let token = v["access_token"].as_str().ok_or("Meta gave no token")?.to_string();
+    let secs = v["expires_in"].as_i64().filter(|s| *s > 0).unwrap_or(NEVER_SECS);
+    let (mut acc, mut tokens) = connect(st, &token).await?;
     acc.token_expires_at = net::expires_at(secs);
     tokens.expires_in = secs;
     Ok((acc, tokens))
@@ -62,7 +70,7 @@ pub async fn connect_oauth(st: &AppState) -> Res<(Account, TokenSet)> {
 async fn get(st: &AppState, token: &str, path: &str, fields: &[(&str, &str)]) -> Res<Value> {
     let r = st
         .http
-        .get(format!("{API}/{path}"))
+        .get(format!("{}/{path}", api(token)))
         .query(fields)
         .query(&[("access_token", token)])
         .send()
@@ -77,11 +85,32 @@ async fn get(st: &AppState, token: &str, path: &str, fields: &[(&str, &str)]) ->
 async fn post(st: &AppState, token: &str, path: &str, form: &[(&str, String)]) -> Res<Value> {
     let mut f: Vec<(&str, String)> = form.to_vec();
     f.push(("access_token", token.to_string()));
-    let r = st.http.post(format!("{API}/{path}")).form(&f).send().await.ctx("Instagram")?;
+    let r = st.http.post(format!("{}/{path}", api(token))).form(&f).send().await.ctx("Instagram")?;
     if !r.status().is_success() {
         return Err(net::api_error("Instagram", r).await);
     }
     r.json().await.ctx("Instagram")
+}
+
+/// The Instagram account a token works for: id, username, name, picture.
+async fn whoami(st: &AppState, token: &str) -> Res<(String, Value)> {
+    if is_ig_token(token) {
+        let me = get(st, token, "me", &[("fields", "user_id,username,name,account_type,profile_picture_url")]).await?;
+        let id = me["user_id"].as_str().map(|s| s.to_string()).or_else(|| num(&me["user_id"]).map(|n| n.to_string()))
+            .or_else(|| me["id"].as_str().map(|s| s.to_string()))
+            .ok_or("Instagram didn't return an account id")?;
+        return Ok((id, me));
+    }
+    // Unified login: the token belongs to a system user that was given the person's Instagram account.
+    let list = get(st, token, "me/assigned_instagram_accounts", &[("fields", "id,username")]).await?;
+    let id = list["data"][0]["id"].as_str().map(|s| s.to_string()).ok_or_else(|| {
+        st.tr(
+            "No Instagram account was shared with ClipManager. Sign in again and pick your Instagram account.",
+            "Es wurde kein Instagram-Konto mit ClipManager geteilt. Melde dich erneut an und wähle dein Instagram-Konto.",
+        )
+    })?;
+    let me = get(st, token, &id, &[("fields", "id,username,name,profile_picture_url")]).await?;
+    Ok((id, me))
 }
 
 pub async fn connect(st: &AppState, token: &str) -> Res<(Account, TokenSet)> {
@@ -89,12 +118,10 @@ pub async fn connect(st: &AppState, token: &str) -> Res<(Account, TokenSet)> {
     if token.len() < 20 {
         return Err("That doesn't look like an Instagram access token".into());
     }
-    let me = get(st, token, "me", &[("fields", "user_id,username,name,account_type,profile_picture_url")])
+    let (user_id, me) = whoami(st, token)
         .await
-        .map_err(|e| format!("Instagram didn't accept that token. Generate a new one in the Meta app dashboard. ({e})"))?;
-    let user_id = me["user_id"].as_str().map(|s| s.to_string()).or_else(|| num(&me["user_id"]).map(|n| n.to_string()))
-        .or_else(|| me["id"].as_str().map(|s| s.to_string()))
-        .ok_or("Instagram didn't return an account id")?;
+        .map_err(|e| format!("Instagram didn't accept that sign-in. ({e})"))?;
+    let secs = if is_ig_token(token) { LONG_LIVED_SECS } else { NEVER_SECS };
     let acc = Account {
         platform: Platform::Instagram,
         user_id,
@@ -102,10 +129,10 @@ pub async fn connect(st: &AppState, token: &str) -> Res<(Account, TokenSet)> {
         display_name: me["name"].as_str().or(me["username"].as_str()).unwrap_or("Instagram").to_string(),
         avatar_url: me["profile_picture_url"].as_str().map(|s| s.to_string()),
         connected_at: now_ms(),
-        token_expires_at: net::expires_at(LONG_LIVED_SECS),
+        token_expires_at: net::expires_at(secs),
         token_refreshed_at: now_ms(),
     };
-    Ok((acc, TokenSet { access: token.to_string(), refresh: None, expires_in: LONG_LIVED_SECS }))
+    Ok((acc, TokenSet { access: token.to_string(), refresh: None, expires_in: secs }))
 }
 
 /// Long-lived tokens can be extended for another 60 days once they are a day old.
@@ -129,7 +156,8 @@ pub async fn refresh(st: &AppState, token: &str) -> Res<TokenSet> {
 }
 
 pub async fn overview(st: &AppState, token: &str) -> Res<Overview> {
-    let me = get(st, token, "me", &[("fields", "username,followers_count,media_count")]).await?;
+    let who = if is_ig_token(token) { "me".to_string() } else { st.account(Platform::Instagram).ok_or("Instagram is not connected")?.user_id };
+    let me = get(st, token, &who, &[("fields", "username,followers_count,media_count")]).await?;
     let mut ov = Overview {
         followers: num(&me["followers_count"]),
         video_count: num(&me["media_count"]),
@@ -138,7 +166,7 @@ pub async fn overview(st: &AppState, token: &str) -> Res<Overview> {
     let media = get(
         st,
         token,
-        "me/media",
+        &format!("{who}/media"),
         &[
             ("fields", "id,caption,media_type,media_product_type,thumbnail_url,media_url,permalink,timestamp,like_count,comments_count"),
             ("limit", "20"),
@@ -205,7 +233,11 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     }
     let container = post(st, &c.token, &format!("{}/media", acc.user_id), &form).await?;
     let container_id = container["id"].as_str().ok_or("Instagram gave no container id")?.to_string();
-    let upload_uri = container["uri"].as_str().ok_or("Instagram gave no upload address")?.to_string();
+    // Instagram Login returns the upload address; Unified login uses Meta's fixed one.
+    let upload_uri = container["uri"]
+        .as_str()
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| format!("https://rupload.facebook.com/ig-api-upload/{VERSION}/{container_id}"));
 
     c.stage(&c.state.tr("Uploading to Instagram", "Lädt zu Instagram hoch"), None);
     let body = net::body_from_file(&j.path, c.progress.clone()).await?;

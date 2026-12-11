@@ -147,7 +147,8 @@ pub async fn access_token(st: &AppState, p: Platform) -> Res<String> {
             Ok(fresh.access)
         }
         Platform::Instagram => {
-            if now - acc.token_refreshed_at < 7 * 24 * 3600 * 1000 {
+            // Unified-login tokens don't expire and can't be refreshed this way.
+            if !instagram::is_ig_token(&access) || now - acc.token_refreshed_at < 7 * 24 * 3600 * 1000 {
                 return Ok(access);
             }
             match instagram::refresh(st, &access).await {

@@ -53,6 +53,7 @@ jobs:
           CM_TIKTOK_CLIENT_SECRET: ${{ secrets.CM_TIKTOK_CLIENT_SECRET }}
           CM_IG_APP_ID: ${{ secrets.CM_IG_APP_ID }}
           CM_IG_APP_SECRET: ${{ secrets.CM_IG_APP_SECRET }}
+          CM_IG_CONFIG_ID: ${{ secrets.CM_IG_CONFIG_ID }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: ClipManager ${{ github.ref_name }}

@@ -31,6 +31,11 @@ pub fn instagram() -> Option<Creds> {
     pick("", "", option_env!("CM_IG_APP_ID"), option_env!("CM_IG_APP_SECRET"))
 }
 
+/// The Facebook Login for Business configuration used by Instagram's Unified login.
+pub fn instagram_config() -> Option<String> {
+    option_env!("CM_IG_CONFIG_ID").map(str::trim).filter(|s| !s.is_empty()).map(String::from)
+}
+
 /// Which platforms work out of the box, without the user's own keys.
 #[derive(Serialize)]
 pub struct Builtin {
@@ -41,5 +46,5 @@ pub struct Builtin {
 
 pub fn builtin() -> Builtin {
     let empty = Settings::default();
-    Builtin { google: google(&empty).is_some(), tiktok: tiktok(&empty).is_some(), instagram: instagram().is_some() }
+    Builtin { google: google(&empty).is_some(), tiktok: tiktok(&empty).is_some(), instagram: instagram().is_some() && instagram_config().is_some() }
 }

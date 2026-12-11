@@ -357,7 +357,7 @@ export const DE: Record<string, string> = {
   "Make the Instagram account a Professional (Creator or Business) account in the Instagram app.": "Mach das Instagram-Konto in der Instagram-App zu einem professionellen Konto (Creator oder Business).",
   "On {link}, create an app with the use case Manage messaging & content on Instagram.": "Erstelle auf {link} eine App mit dem Anwendungsfall Manage messaging & content on Instagram.",
   "Under App roles › Roles, add your account as an Instagram tester and accept the invite in Instagram.": "Füge unter App-Rollen › Rollen dein Konto als Instagram-Tester hinzu und nimm die Einladung in Instagram an.",
-  "In API setup with Instagram login, press Generate token next to your account, sign in and paste the token below. Allow content publishing and insights.": "Klicke unter API setup with Instagram login neben deinem Konto auf Generate token, melde dich an und füge den Token unten ein. Erlaube das Veröffentlichen von Inhalten und Statistiken.",
+  "In the Instagram use case's API setup, generate an access token for your account (allow content publishing and insights) and paste it below.": "Erzeuge im API-Setup des Instagram-Anwendungsfalls einen Zugriffstoken für dein Konto (Veröffentlichen und Statistiken erlauben) und füge ihn unten ein.",
   "Access token": "Zugriffstoken",
   "Checking…": "Wird geprüft…",
   "Waiting for your browser…": "Warte auf deinen Browser…",
