@@ -83,6 +83,7 @@ pub fn run() {
             commands::set_clip_stage,
             commands::connect_account,
             commands::builtin_creds,
+            commands::cancel_sign_in,
             commands::disconnect_account,
             commands::account_overview,
             commands::tiktok_creator_info,

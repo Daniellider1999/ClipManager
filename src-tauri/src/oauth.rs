@@ -34,11 +34,45 @@ const PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Cl
 <body style=\"font-family:Segoe UI,sans-serif;background:#0E0F12;color:#E8EAED;display:flex;align-items:center;justify-content:center;height:100vh;margin:0\">\
 <div style=\"text-align:center\"><h1 style=\"font-size:22px\">{TITLE}</h1><p style=\"color:#9AA0A6\">You can close this tab and go back to ClipManager.</p></div></body></html>";
 
+/// Cancels the sign-in that is still waiting for its redirect, if any. The provider may never
+/// redirect (e.g. Google's "access_denied" for non-test users stays on Google's own page), and
+/// without this the old listener would hold the port until its 5-minute timeout.
+static PENDING: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>> = std::sync::Mutex::new(None);
+
+/// Error text of a cancelled sign-in; the UI recognises it and shows no error.
+pub const CANCELLED: &str = "Sign-in cancelled";
+
+/// Stops the sign-in that is waiting for its redirect, if any.
+pub fn cancel() {
+    if let Some(tx) = PENDING.lock().unwrap().take() {
+        let _ = tx.send(());
+    }
+}
+
+async fn bind_port() -> Res<TcpListener> {
+    let mut last = None;
+    // The cancelled wait drops its listener on its next poll, so give it a moment.
+    for _ in 0..20 {
+        match TcpListener::bind(("127.0.0.1", PORT)).await {
+            Ok(l) => return Ok(l),
+            Err(e) => last = Some(e),
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    Err(format!(
+        "Port {PORT} is busy (another program is using it); try again: {}",
+        last.map(|e| e.to_string()).unwrap_or_default()
+    ))
+}
+
 /// Opens the sign-in page and waits (up to 5 minutes) for the redirect carrying the code.
+/// Starting a new sign-in cancels one that is still waiting.
 pub async fn authorize(app: &AppHandle, auth_url: &str, state: &str) -> Res<String> {
-    let listener = TcpListener::bind(("127.0.0.1", PORT))
-        .await
-        .ctx(&format!("Port {PORT} is busy; close other sign-in windows and try again"))?;
+    let (cancel_tx, cancel_rx) = tokio::sync::oneshot::channel::<()>();
+    if let Some(old) = PENDING.lock().unwrap().replace(cancel_tx) {
+        let _ = old.send(());
+    }
+    let listener = bind_port().await?;
     app.opener()
         .open_url(auth_url, None::<&str>)
         .ctx("Open browser")?;
@@ -76,8 +110,17 @@ pub async fn authorize(app: &AppHandle, auth_url: &str, state: &str) -> Res<Stri
             return Ok(q["code"].clone());
         }
     };
-    match tokio::time::timeout(std::time::Duration::from_secs(300), wait).await {
-        Ok(r) => r,
-        Err(_) => Err("Sign-in timed out after 5 minutes".into()),
+    let result = tokio::select! {
+        r = tokio::time::timeout(std::time::Duration::from_secs(300), wait) => match r {
+            Ok(r) => r,
+            Err(_) => Err("Sign-in timed out after 5 minutes".into()),
+        },
+        _ = cancel_rx => Err(CANCELLED.into()),
+    };
+    // Clear our slot unless a newer sign-in has already taken it.
+    let mut pending = PENDING.lock().unwrap();
+    if pending.as_ref().map(|tx| tx.is_closed()).unwrap_or(false) {
+        *pending = None;
     }
+    result
 }

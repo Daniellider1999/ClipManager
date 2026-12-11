@@ -105,6 +105,11 @@ pub fn builtin_creds() -> crate::creds::Builtin {
 }
 
 #[tauri::command]
+pub fn cancel_sign_in() {
+    crate::oauth::cancel();
+}
+
+#[tauri::command]
 pub async fn connect_account(state: St<'_>, platform: Platform, token: Option<String>) -> Res<Store> {
     let (acc, tokens) = match platform {
         Platform::Youtube => youtube::connect(&state).await?,

@@ -50,7 +50,8 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
       setIgToken("");
       toast(t("{platform} connected", { platform: META[p].label }), "ok");
     } catch (e) {
-      toast(errText(e), "err");
+      // A cancelled sign-in (Cancel button, or a newer sign-in replaced it) is not an error.
+      if (!errText(e).startsWith("Sign-in cancelled")) toast(errText(e), "err");
     } finally {
       setBusy(null);
     }
@@ -109,6 +110,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                     <button className="btn primary" disabled={busy !== null} onClick={() => connect(p)}>
                       {busy === p ? t("Waiting for your browser…") : acc ? t("Switch account") : t("Sign in with {who}", { who: who(p) })}
                     </button>
+                    {busy === p && !igToken && <button className="btn" onClick={() => api.cancelSignIn()}>{t("Cancel")}</button>}
                   </div>
                 ) : (
                   <div className="hint">{t("This build has no built-in {who} access. Add your own API keys below.", { who: who(p) })}</div>
