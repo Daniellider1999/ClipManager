@@ -9,6 +9,7 @@ import { useTip } from "../components/Charts";
 import { IconChart, IconExternal, IconRefresh } from "../icons";
 
 const cache = new Map<Platform, { at: number; data: Overview }>();
+const cacheOwner = new Map<Platform, string>();
 
 export default function Insights({ store, goAccounts }: { store: Store; goAccounts: () => void }) {
   const connected = PLATFORMS.filter((p) => store.accounts.some((a) => a.platform === p));
@@ -42,6 +43,21 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
     if (tab) load(tab);
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // An account was disconnected or switched: drop its cached stats and leave its tab.
+  const accountsKey = store.accounts.map((a) => `${a.platform}:${a.username}`).join("|");
+  useEffect(() => {
+    let tabChanged = false;
+    for (const p of PLATFORMS) {
+      const a = store.accounts.find((x) => x.platform === p);
+      const owner = cacheOwner.get(p);
+      if (a?.username === owner) continue;
+      if (owner !== undefined) { cache.delete(p); if (p === tab) tabChanged = true; }
+      if (a) cacheOwner.set(p, a.username); else cacheOwner.delete(p);
+    }
+    if (tab && !connected.includes(tab)) setTab(connected[0] ?? null);
+    else if (tab && tabChanged) load(tab);
+  }, [accountsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!tab)
     return (
       <main className="main">
@@ -57,7 +73,8 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
       </main>
     );
 
-  const acc = store.accounts.find((a) => a.platform === tab)!;
+  const acc = store.accounts.find((a) => a.platform === tab);
+  if (!acc) return null; // the tab's account was just disconnected; the effect above moves to another tab
   const withViews = (data?.videos ?? []).filter((v) => v.views != null);
   const avg = withViews.length ? Math.round(withViews.reduce((s, v) => s + (v.views ?? 0), 0) / withViews.length) : null;
   return (

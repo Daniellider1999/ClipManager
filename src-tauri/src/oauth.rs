@@ -73,9 +73,11 @@ pub async fn authorize(app: &AppHandle, auth_url: &str, state: &str) -> Res<Stri
         let _ = old.send(());
     }
     let listener = bind_port().await?;
-    app.opener()
-        .open_url(auth_url, None::<&str>)
-        .ctx("Open browser")?;
+    // Dev builds only: CM_AUTH_URL_FILE writes the sign-in link to a file instead of opening the browser (demo recordings).
+    match std::env::var("CM_AUTH_URL_FILE").ok().filter(|_| cfg!(debug_assertions)) {
+        Some(f) => std::fs::write(f, auth_url).ctx("Write sign-in link")?,
+        None => app.opener().open_url(auth_url, None::<&str>).ctx("Open browser")?,
+    }
 
     let wait = async {
         loop {
