@@ -8,7 +8,6 @@ use serde_json::{json, Value};
 
 const API: &str = "https://open.tiktokapis.com/v2";
 const SCOPES: &str = "user.info.basic,user.info.profile,user.info.stats,video.list,video.publish,video.upload";
-const MIN_CHUNK: u64 = 5 * 1024 * 1024;
 const CHUNK: u64 = 10 * 1024 * 1024;
 const MAX_CHUNK: u64 = 64 * 1024 * 1024;
 
@@ -186,8 +185,11 @@ pub async fn creator_info(st: &AppState, token: &str) -> Res<CreatorInfo> {
     })
 }
 
+/// (chunk_size, total_chunk_count) for TikTok's FILE_UPLOAD. Up to 64 MB the file goes in one piece and TikTok then
+/// requires chunk_size == video_size ("The chunk size is invalid" otherwise). Larger files use 10 MB chunks, the last
+/// chunk taking the remainder (TikTok allows the final chunk to be bigger than chunk_size).
 fn chunking(size: u64) -> (u64, u64) {
-    if size <= MIN_CHUNK {
+    if size <= MAX_CHUNK {
         return (size, 1);
     }
     let mut chunk = CHUNK;
@@ -263,7 +265,10 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     }
 
     c.stage(&c.state.tr("TikTok is processing the video", "TikTok verarbeitet das Video"), Some(JobStatus::Processing));
-    for _ in 0..150 {
+    // Drafts: TikTok often reports PROCESSING for a long time and then just notifies the phone, so stop waiting after
+    // about a minute unless it failed. Direct posts are watched for up to 10 minutes.
+    let polls = if inbox { 15 } else { 150 };
+    for _ in 0..polls {
         c.sleep(4).await?;
         let req = st
             .http
@@ -297,6 +302,32 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     Ok(Outcome {
         remote_id: Some(publish_id),
         url: None,
-        stage: c.state.tr("Uploaded; TikTok is still processing it", "Hochgeladen; TikTok verarbeitet es noch"),
+        stage: if inbox {
+            c.state.tr(
+                "Sent to your TikTok inbox: TikTok notifies your phone when it's ready to finish posting (can take a few minutes)",
+                "An dein TikTok-Postfach gesendet: TikTok benachrichtigt dein Handy, sobald du es fertig posten kannst (kann ein paar Minuten dauern)",
+            )
+        } else {
+            c.state.tr("Uploaded; TikTok is still processing it", "Hochgeladen; TikTok verarbeitet es noch")
+        },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chunking_follows_tiktok_rules() {
+        const MB: u64 = 1024 * 1024;
+        assert_eq!(chunking(3 * MB), (3 * MB, 1));
+        assert_eq!(chunking(16_150_339), (16_150_339, 1)); // the 15.4 MB clip that failed
+        assert_eq!(chunking(64 * MB), (64 * MB, 1));
+        let size = 70 * MB + 123;
+        let (chunk, count) = chunking(size);
+        assert_eq!((chunk, count), (10 * MB, 7));
+        assert!(size - chunk * (count - 1) <= 128 * MB); // final chunk within TikTok's limit
+        let (chunk, count) = chunking(20_000 * MB);
+        assert!(count <= 1000 && chunk <= MAX_CHUNK);
+    }
 }

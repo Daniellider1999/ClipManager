@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ImgOr from "../components/ImgOr";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, errText } from "../api";
 import { META } from "../platforms";
@@ -93,7 +94,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
             return (
               <section key={p} className="acct-card">
                 <div className="row" style={{ flexWrap: "nowrap" }}>
-                  {acc?.avatarUrl ? <img className="avatar" src={acc.avatarUrl} alt="" /> : <span className="avatar" style={{ display: "grid", placeItems: "center" }}><span className="dot" style={{ background: META[p].color, width: 12, height: 12 }} /></span>}
+                  <ImgOr className="avatar" src={acc?.avatarUrl} fallback={<span className="avatar" style={{ display: "grid", placeItems: "center" }}><span className="dot" style={{ background: META[p].color, width: 12, height: 12 }} /></span>} />
                   <div style={{ minWidth: 0 }}>
                     <h2 style={{ fontSize: 15 }}>{META[p].label}</h2>
                     <div className="hint">{acc ? `${acc.displayName}${acc.username ? " · " + acc.username : ""}` : t("Not connected")}</div>

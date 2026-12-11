@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import ImgOr from "../components/ImgOr";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, errText } from "../api";
 import { META, fmtNum } from "../platforms";
@@ -18,24 +19,28 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the newest request may update the page: a slower answer for the previous tab must not overwrite it.
+  const reqId = useRef(0);
   async function load(p: Platform, force = false) {
+    const id = ++reqId.current;
     const hit = cache.get(p);
     if (hit && !force && Date.now() - hit.at < 5 * 60_000) {
       setData(hit.data);
       setError(null);
+      setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
+    setData(null);
     try {
       const d = await api.overview(p);
       cache.set(p, { at: Date.now(), data: d });
-      setData(d);
+      if (id === reqId.current) setData(d);
     } catch (e) {
-      setError(errText(e));
-      setData(null);
+      if (id === reqId.current) { setError(errText(e)); setData(null); }
     } finally {
-      setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
   }
 
@@ -130,7 +135,7 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
                   <tbody>
                     {data.videos.map((v) => (
                       <tr key={v.id}>
-                        <td>{v.thumbnail ? <img className="vthumb" src={v.thumbnail} alt="" /> : <div className="vthumb" />}</td>
+                        <td><ImgOr className="vthumb" src={v.thumbnail} fallback={<div className="vthumb" />} /></td>
                         <td style={{ maxWidth: 420 }}><div className="ellipsis">{v.title}</div></td>
                         <td style={{ color: "var(--muted)" }}>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString(locale()) : "–"}</td>
                         <td className="num">{fmtNum(v.views)}</td>

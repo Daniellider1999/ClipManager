@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import ImgOr from "../../components/ImgOr";
 import { META, fmtBytes, fmtDur, isActive } from "../../platforms";
 import type { Job, Store } from "../../types";
 import { PLATFORMS } from "../../types";
@@ -320,7 +321,7 @@ function Platforms({ size, store, nav }: { size: number; store: Store; nav: Home
           const last = mine.reduce((m, j) => Math.max(m, liveAt(j)), 0);
           return (
             <div key={p} className="plat-row">
-              {a?.avatarUrl ? <img className="avatar sm" src={a.avatarUrl} alt="" /> : <span className={`acct-dot big ${a ? "on" : ""}`} style={{ ["--pc" as string]: `var(--c-${p})` }}>{META[p].short}</span>}
+              <ImgOr className="avatar sm" src={a?.avatarUrl} fallback={<span className={`acct-dot big ${a ? "on" : ""}`} style={{ ["--pc" as string]: `var(--c-${p})` }}>{META[p].short}</span>} />
               <span className="what">
                 <span style={{ fontWeight: 600 }}>{META[p].label}</span>
                 <span className="hint ellipsis">{a ? (a.username ? (a.username.startsWith("@") ? a.username : "@" + a.username) : a.displayName) : t("Not connected")}</span>
