@@ -78,6 +78,15 @@ pub fn remove_clip(state: St, id: String) -> Store {
     state.commit()
 }
 
+/// Moves a clip between the board's own columns: inbox, ready or published (posted by hand).
+#[tauri::command]
+pub fn set_clip_stage(state: St, id: String, stage: Option<String>) -> Store {
+    if let Some(c) = state.store.lock().unwrap().clips.iter_mut().find(|c| c.id == id) {
+        c.stage = stage.filter(|s| ["inbox", "ready", "published"].contains(&s.as_str()));
+    }
+    state.commit()
+}
+
 #[tauri::command]
 pub fn update_clip_meta(state: St, id: String, duration: f64, width: u32, height: u32) {
     let mut s = state.store.lock().unwrap();
@@ -140,22 +149,24 @@ pub fn create_jobs(state: St, clip_id: String, targets: Vec<Target>, scheduled_a
         .clips
         .into_iter()
         .find(|c| c.id == clip_id)
-        .ok_or("That clip is no longer in the library")?;
+        .ok_or_else(|| state.tr("That clip is no longer in the library", "Dieser Clip ist nicht mehr in der Bibliothek"))?;
     if targets.is_empty() {
-        return Err("Pick at least one platform".into());
+        return Err(state.tr("Pick at least one platform", "Wähle mindestens eine Plattform"));
     }
     let later = scheduled_at.filter(|t| *t > now_ms() + 60_000);
+    let de = state.german();
+    let waiting = state.tr("Waiting to upload", "Wartet auf Upload");
     let batch = uuid::Uuid::new_v4().to_string();
     let mut s = state.store.lock().unwrap();
     for t in targets {
         if !s.accounts.iter().any(|a| a.platform == t.platform) {
-            return Err(format!("Connect {} first", t.platform.label()));
+            return Err(format!("{} {}", state.tr("Connect first:", "Zuerst verbinden:"), t.platform.label()));
         }
         let native = later.is_some() && t.platform == Platform::Youtube;
         let (status, stage) = match later {
-            Some(_) if native => (JobStatus::Queued, "Waiting to upload".to_string()),
-            Some(at) => (JobStatus::Scheduled, format!("Posts {}", crate::net::fmt_time(at))),
-            None => (JobStatus::Queued, "Waiting to upload".to_string()),
+            Some(_) if native => (JobStatus::Queued, waiting.clone()),
+            Some(at) => (JobStatus::Scheduled, format!("{} {}", state.tr("Posts", "Geht online"), crate::net::fmt_time(at, de))),
+            None => (JobStatus::Queued, waiting.clone()),
         };
         s.jobs.push(Job {
             id: uuid::Uuid::new_v4().to_string(),
@@ -186,6 +197,7 @@ pub fn create_jobs(state: St, clip_id: String, targets: Vec<Target>, scheduled_a
 
 #[tauri::command]
 pub fn cancel_job(state: St, id: String) -> Store {
+    let canceled = state.tr("Canceled", "Abgebrochen");
     if let Some(c) = state.cancels.lock().unwrap().get(&id) {
         c.cancel();
     }
@@ -194,7 +206,7 @@ pub fn cancel_job(state: St, id: String) -> Store {
         if let Some(j) = s.jobs.iter_mut().find(|j| j.id == id) {
             if matches!(j.status, JobStatus::Scheduled | JobStatus::Queued) {
                 j.status = JobStatus::Canceled;
-                j.stage = "Canceled".into();
+                j.stage = canceled.clone();
             }
         }
     }
@@ -203,12 +215,13 @@ pub fn cancel_job(state: St, id: String) -> Store {
 
 #[tauri::command]
 pub fn retry_job(state: St, id: String) -> Store {
+    let (waiting, posts, de) = (state.tr("Waiting to upload", "Wartet auf Upload"), state.tr("Posts", "Geht online"), state.german());
     {
         let mut s = state.store.lock().unwrap();
         if let Some(j) = s.jobs.iter_mut().find(|j| j.id == id) {
             if matches!(j.status, JobStatus::Failed | JobStatus::Canceled) {
                 j.status = JobStatus::Queued;
-                j.stage = "Waiting to upload".into();
+                j.stage = waiting.clone();
                 j.error = None;
                 j.progress = 0.0;
                 j.bytes_sent = 0;
@@ -220,7 +233,7 @@ pub fn retry_job(state: St, id: String) -> Store {
                 if let Some(t) = j.scheduled_at {
                     if !j.native_schedule {
                         j.status = JobStatus::Scheduled;
-                        j.stage = format!("Posts {}", crate::net::fmt_time(t));
+                        j.stage = format!("{posts} {}", crate::net::fmt_time(t, de));
                     }
                 }
             }
@@ -232,13 +245,14 @@ pub fn retry_job(state: St, id: String) -> Store {
 /// Sends a scheduled post right away.
 #[tauri::command]
 pub fn post_now(state: St, id: String) -> Store {
+    let waiting = state.tr("Waiting to upload", "Wartet auf Upload");
     {
         let mut s = state.store.lock().unwrap();
         if let Some(j) = s.jobs.iter_mut().find(|j| j.id == id && j.status == JobStatus::Scheduled) {
             j.status = JobStatus::Queued;
             j.scheduled_at = None;
             j.native_schedule = false;
-            j.stage = "Waiting to upload".into();
+            j.stage = waiting.clone();
         }
     }
     state.commit()

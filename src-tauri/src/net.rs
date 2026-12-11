@@ -186,9 +186,10 @@ pub fn stem(name: &str) -> String {
         .unwrap_or_else(|| name.to_string())
 }
 
-pub fn fmt_time(ms: i64) -> String {
+pub fn fmt_time(ms: i64, german: bool) -> String {
+    let fmt = if german { "%d.%m., %H:%M" } else { "%a %d %b, %H:%M" };
     chrono::DateTime::from_timestamp_millis(ms)
-        .map(|d| d.with_timezone(&chrono::Local).format("%a %d %b, %H:%M").to_string())
+        .map(|d| d.with_timezone(&chrono::Local).format(fmt).to_string())
         .unwrap_or_default()
 }
 

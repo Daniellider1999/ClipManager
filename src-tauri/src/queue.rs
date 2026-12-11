@@ -19,6 +19,7 @@ pub fn start(st: Arc<AppState>) {
 fn tick(st: &Arc<AppState>) {
     let now = now_ms();
     let mut start: Vec<Job> = Vec::new();
+    let starting = st.tr("Starting", "Startet");
     {
         let mut s = st.store.lock().unwrap();
         let max = s.settings.max_parallel.max(1) as usize;
@@ -31,7 +32,7 @@ fn tick(st: &Arc<AppState>) {
                 || (j.status == JobStatus::Scheduled && j.scheduled_at.map(|t| t <= now).unwrap_or(true));
             if due {
                 j.status = JobStatus::Uploading;
-                j.stage = "Starting".into();
+                j.stage = starting.clone();
                 j.error = None;
                 j.progress = 0.0;
                 j.bytes_sent = 0;
@@ -74,12 +75,12 @@ async fn run(st: Arc<AppState>, job: Job) {
                 }
                 Err(e) if canceled => {
                     j.status = JobStatus::Canceled;
-                    j.stage = "Canceled".into();
+                    j.stage = st.tr("Canceled", "Abgebrochen");
                     let _ = e;
                 }
                 Err(e) => {
                     j.status = JobStatus::Failed;
-                    j.stage = "Failed".into();
+                    j.stage = st.tr("Failed", "Fehlgeschlagen");
                     j.error = Some(e);
                 }
             }
@@ -90,7 +91,7 @@ async fn run(st: Arc<AppState>, job: Job) {
 
 async fn execute(st: Arc<AppState>, job: Job, cancel: CancellationToken) -> Res<Outcome> {
     let size = std::fs::metadata(&job.path)
-        .map_err(|_| format!("The clip file is missing: {}", job.path))?
+        .map_err(|_| format!("{} {}", st.tr("The clip file is missing:", "Die Clip-Datei fehlt:"), job.path))?
         .len();
     let token = access_token(&st, job.platform).await?;
     let ctx = JobCtx {
@@ -122,8 +123,8 @@ pub fn store_tokens(st: &AppState, p: Platform, t: &TokenSet) -> Res<()> {
 
 /// A valid access token for the platform, refreshing it first when needed.
 pub async fn access_token(st: &AppState, p: Platform) -> Res<String> {
-    let acc = st.account(p).ok_or_else(|| format!("{} is not connected", p.label()))?;
-    let access = secrets::get(p, "access").ok_or_else(|| format!("{} sign-in is missing; reconnect it under Accounts", p.label()))?;
+    let acc = st.account(p).ok_or_else(|| st.tr(&format!("{} is not connected", p.label()), &format!("{} ist nicht verbunden", p.label())))?;
+    let access = secrets::get(p, "access").ok_or_else(|| st.tr(&format!("{} sign-in is missing; reconnect it under Accounts", p.label()), &format!("Anmeldung bei {} fehlt; verbinde es unter Konten neu", p.label())))?;
     let now = now_ms();
     match p {
         Platform::Youtube | Platform::Tiktok => {
@@ -131,13 +132,13 @@ pub async fn access_token(st: &AppState, p: Platform) -> Res<String> {
                 return Ok(access);
             }
             let refresh = secrets::get(p, "refresh")
-                .ok_or_else(|| format!("{} sign-in expired; reconnect it under Accounts", p.label()))?;
+                .ok_or_else(|| st.tr(&format!("{} sign-in expired; reconnect it under Accounts", p.label()), &format!("Anmeldung bei {} abgelaufen; verbinde es unter Konten neu", p.label())))?;
             let fresh = if p == Platform::Youtube {
                 youtube::refresh(st, &refresh).await
             } else {
                 tiktok::refresh(st, &refresh).await
             }
-            .map_err(|e| format!("{} sign-in expired; reconnect it under Accounts ({e})", p.label()))?;
+            .map_err(|e| format!("{} ({e})", st.tr(&format!("{} sign-in expired; reconnect it under Accounts", p.label()), &format!("Anmeldung bei {} abgelaufen; verbinde es unter Konten neu", p.label()))))?;
             store_tokens(st, p, &fresh)?;
             st.save();
             Ok(fresh.access)
@@ -153,7 +154,7 @@ pub async fn access_token(st: &AppState, p: Platform) -> Res<String> {
                     Ok(fresh.access)
                 }
                 Err(e) if acc.token_expires_at <= now => {
-                    Err(format!("Instagram token expired; paste a new one under Accounts ({e})"))
+                    Err(format!("{} ({e})", st.tr("Instagram token expired; paste a new one under Accounts", "Instagram-Token abgelaufen; füge unter Konten einen neuen ein")))
                 }
                 Err(_) => Ok(access),
             }

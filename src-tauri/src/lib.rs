@@ -79,6 +79,7 @@ pub fn run() {
             commands::scan_folder,
             commands::remove_clip,
             commands::update_clip_meta,
+            commands::set_clip_stage,
             commands::connect_account,
             commands::disconnect_account,
             commands::account_overview,

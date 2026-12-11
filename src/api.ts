@@ -8,6 +8,7 @@ export const api = {
   addClips: (paths: string[]) => invoke<Store>("add_clips", { paths }),
   scanFolder: (path?: string) => invoke<Store>("scan_folder", { path: path ?? null }),
   removeClip: (id: string) => invoke<Store>("remove_clip", { id }),
+  setClipStage: (id: string, stage: "inbox" | "ready" | "published" | null) => invoke<Store>("set_clip_stage", { id, stage }),
   updateClipMeta: (id: string, duration: number, width: number, height: number) =>
     invoke<void>("update_clip_meta", { id, duration, width, height }),
   connect: (platform: Platform, token?: string) => invoke<Store>("connect_account", { platform, token: token ?? null }),

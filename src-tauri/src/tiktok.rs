@@ -12,9 +12,9 @@ const MIN_CHUNK: u64 = 5 * 1024 * 1024;
 const CHUNK: u64 = 10 * 1024 * 1024;
 const MAX_CHUNK: u64 = 64 * 1024 * 1024;
 
-fn need_creds(s: &Settings) -> Res<()> {
+fn need_creds(st: &AppState, s: &Settings) -> Res<()> {
     if s.tiktok_client_key.trim().is_empty() || s.tiktok_client_secret.trim().is_empty() {
-        return Err("Add your TikTok client key and secret under Accounts › API setup first".into());
+        return Err(st.tr("Add your TikTok client key and secret under Accounts › API setup first", "Trage zuerst deinen TikTok-Client-Key und das Secret unter Konten ein"));
     }
     Ok(())
 }
@@ -61,7 +61,7 @@ async fn call(st: &AppState, token: &str, req: reqwest::RequestBuilder) -> Res<V
 
 pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
     let s = st.settings();
-    need_creds(&s)?;
+    need_creds(st, &s)?;
     let verifier = oauth::random_string(64);
     let state = oauth::random_string(24);
     let mut url = url::Url::parse("https://www.tiktok.com/v2/auth/authorize/").unwrap();
@@ -105,7 +105,7 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
 
 pub async fn refresh(st: &AppState, refresh_token: &str) -> Res<TokenSet> {
     let s = st.settings();
-    need_creds(&s)?;
+    need_creds(st, &s)?;
     let v = token_request(
         st,
         &[
@@ -207,7 +207,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let size = c.progress.total;
     let inbox = o.tiktok_mode.as_deref() == Some("inbox");
 
-    c.stage("Checking your TikTok account", None);
+    c.stage(&c.state.tr("Checking your TikTok account", "Prüft dein TikTok-Konto"), None);
     let info = creator_info(st, &c.token).await?;
     let (chunk, count) = chunking(size);
     let source = json!({ "source": "FILE_UPLOAD", "video_size": size, "chunk_size": chunk, "total_chunk_count": count });
@@ -215,7 +215,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let (endpoint, body) = if inbox {
         (format!("{API}/post/publish/inbox/video/init/"), json!({ "source_info": source }))
     } else {
-        let privacy = o.privacy.clone().filter(|p| !p.is_empty()).ok_or("Choose who can watch this TikTok")?;
+        let privacy = o.privacy.clone().filter(|p| !p.is_empty()).ok_or_else(|| c.state.tr("Choose who can watch this TikTok", "Wähle, wer dieses TikTok sehen darf"))?;
         if !info.privacy_options.is_empty() && !info.privacy_options.contains(&privacy) {
             return Err("That TikTok privacy option is no longer available for this account; choose again".into());
         }
@@ -242,7 +242,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let publish_id = v["data"]["publish_id"].as_str().ok_or("TikTok gave no publish id")?.to_string();
     let upload_url = v["data"]["upload_url"].as_str().ok_or("TikTok gave no upload address")?.to_string();
 
-    c.stage("Uploading to TikTok", None);
+    c.stage(&c.state.tr("Uploading to TikTok", "Lädt zu TikTok hoch"), None);
     for i in 0..count {
         c.check_cancel()?;
         let start = i * chunk;
@@ -265,7 +265,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         }
     }
 
-    c.stage("TikTok is processing the video", Some(JobStatus::Processing));
+    c.stage(&c.state.tr("TikTok is processing the video", "TikTok verarbeitet das Video"), Some(JobStatus::Processing));
     for _ in 0..150 {
         c.sleep(4).await?;
         let req = st
@@ -279,14 +279,18 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
             "PUBLISH_COMPLETE" => {
                 let post_id = d["publicaly_available_post_id"].get(0).and_then(|x| num(x)).map(|n| n.to_string());
                 let url = post_id.as_ref().map(|id| format!("https://www.tiktok.com/@{}/video/{}", info.username, id));
-                let stage = if o.privacy.as_deref() == Some("SELF_ONLY") { "Posted to TikTok (only you can see it)" } else { "Posted to TikTok" };
-                return Ok(Outcome { remote_id: post_id.or(Some(publish_id)), url, stage: stage.into() });
+                let stage = if o.privacy.as_deref() == Some("SELF_ONLY") {
+                    c.state.tr("Posted to TikTok (only you can see it)", "Auf TikTok gepostet (nur für dich sichtbar)")
+                } else {
+                    c.state.tr("Posted to TikTok", "Auf TikTok gepostet")
+                };
+                return Ok(Outcome { remote_id: post_id.or(Some(publish_id)), url, stage });
             }
             "SEND_TO_USER_INBOX" => {
                 return Ok(Outcome {
                     remote_id: Some(publish_id),
                     url: None,
-                    stage: "In your TikTok inbox: open TikTok on your phone to finish posting".into(),
+                    stage: c.state.tr("In your TikTok inbox: open TikTok on your phone to finish posting", "In deinem TikTok-Postfach: öffne TikTok auf dem Handy und poste es dort fertig"),
                 })
             }
             "FAILED" => return Err(format!("TikTok could not post it: {}", d["fail_reason"].as_str().unwrap_or("unknown reason"))),
@@ -296,6 +300,6 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     Ok(Outcome {
         remote_id: Some(publish_id),
         url: None,
-        stage: "Uploaded; TikTok is still processing it".into(),
+        stage: c.state.tr("Uploaded; TikTok is still processing it", "Hochgeladen; TikTok verarbeitet es noch"),
     })
 }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fileSrc } from "../api";
+import { t } from "../i18n";
 import { META, fmtDur } from "../platforms";
 import type { Account, Clip, Platform } from "../types";
 import { PLATFORMS } from "../types";
@@ -77,7 +78,7 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
   const acc = accounts.find((a) => a.platform === platform);
   const handle = acc?.username ? acc.username.replace(/^@/, "") : "yourhandle";
   const avatar = acc?.avatarUrl ?? null;
-  const t = text[platform];
+  const tx = text[platform];
 
   // Fit the device into the stage at its real proportions.
   let frameW: number, frameH: number;
@@ -114,12 +115,12 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
   );
 
   return (
-    <div className="modal-bg" role="dialog" aria-modal="true" aria-label="Preview">
+    <div className="modal-bg" role="dialog" aria-modal="true" aria-label={t("Preview")}>
       <div className="pv-bar">
-        <h2 style={{ fontSize: 15 }}>Preview</h2>
+        <h2 style={{ fontSize: 15 }}>{t("Preview")}</h2>
         <span className="hint" style={{ maxWidth: 260, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{clip.name}</span>
         <div className="spacer" />
-        <div className="seg" role="group" aria-label="Platform">
+        <div className="seg" role="group" aria-label={t("Platform")}>
           {PLATFORMS.map((p) => (
             <button key={p} className={platform === p ? "on" : ""} onClick={() => setPlatform(p)}>
               <span className="dot" style={{ background: META[p].color }} />
@@ -127,15 +128,15 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
             </button>
           ))}
         </div>
-        <div className="seg" role="group" aria-label="Device">
-          <button className={device === "phone" ? "on" : ""} onClick={() => setDevice("phone")}><IconPhone size={14} />Phone</button>
+        <div className="seg" role="group" aria-label={t("Device")}>
+          <button className={device === "phone" ? "on" : ""} onClick={() => setDevice("phone")}><IconPhone size={14} />{t("Phone")}</button>
           <button className={device === "pc" ? "on" : ""} onClick={() => setDevice("pc")}><IconMonitor size={14} />PC</button>
         </div>
-        <button className={`switch ${ui ? "on" : ""}`} onClick={() => setUi(!ui)} aria-pressed={ui}><span className="track" />App UI</button>
-        <button className={`switch ${safe ? "on" : ""}`} onClick={() => setSafe(!safe)} aria-pressed={safe} disabled={device === "pc"} title={device === "pc" ? "Safe zones apply to the phone view" : ""}>
-          <span className="track" />Safe zones
+        <button className={`switch ${ui ? "on" : ""}`} onClick={() => setUi(!ui)} aria-pressed={ui}><span className="track" />{t("App UI")}</button>
+        <button className={`switch ${safe ? "on" : ""}`} onClick={() => setSafe(!safe)} aria-pressed={safe} disabled={device === "pc"} title={device === "pc" ? t("Safe zones apply to the phone view") : ""}>
+          <span className="track" />{t("Safe zones")}
         </button>
-        <button className="icon-btn" onClick={onClose} aria-label="Close preview"><IconX /></button>
+        <button className="icon-btn" onClick={onClose} aria-label={t("Close preview")}><IconX /></button>
       </div>
 
       <div className="pv-stage" ref={stage}>
@@ -148,7 +149,7 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
               </div>
               <div className="phone-video">
                 {videoEl}
-                {ui && <PhoneUI platform={platform} handle={handle} avatar={avatar} t={t} />}
+                {ui && <PhoneUI platform={platform} handle={handle} avatar={avatar} tx={tx} />}
                 {safe && <SafeZones platform={platform} />}
               </div>
               <div className="phone-nav" style={{ visibility: ui ? "visible" : "hidden" }}>
@@ -174,7 +175,7 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
                       <div className="ui-cap" style={{ right: "6%" }}>
                         <UserLine platform={platform} handle={handle} avatar={avatar} />
                         <div className="ui-text" style={{ WebkitLineClamp: platform === "instagram" ? 1 : 2 }}>
-                          {platform === "youtube" ? t.title : t.caption || " "}
+                          {platform === "youtube" ? tx.title : tx.caption || " "}
                         </div>
                       </div>
                     </div>
@@ -188,7 +189,7 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
       </div>
 
       <div className="pv-controls">
-        <button className="icon-btn" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause" : "Play"}>
+        <button className="icon-btn" onClick={() => setPlaying(!playing)} aria-label={playing ? t("Pause") : t("Play")}>
           {playing ? <IconPause /> : <IconPlay />}
         </button>
         <span className="mono" style={{ fontSize: 12, color: "var(--muted)", width: 90 }}>{fmtDur(time)} / {fmtDur(dur)}</span>
@@ -198,18 +199,18 @@ export default function Preview({ clip, platform: initial, text, accounts, onClo
           max={dur || 1}
           step={0.01}
           value={time}
-          aria-label="Position"
+          aria-label={t("Position")}
           onChange={(e) => {
             const v = Number(e.target.value);
             if (video.current) video.current.currentTime = v;
             setTime(v);
           }}
         />
-        <button className="icon-btn" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>
+        <button className="icon-btn" onClick={() => setMuted(!muted)} aria-label={muted ? t("Unmute") : t("Mute")}>
           {muted ? <IconMute /> : <IconVolume />}
         </button>
         <span className="hint">
-          {clip.width}×{clip.height} · {device === "phone" ? "phone, 9:19.5 screen" : "desktop browser, 16:9"}
+          {clip.width}×{clip.height} · {device === "phone" ? t("phone, 9:19.5 screen") : t("desktop browser, 16:9")}
         </span>
       </div>
     </div>
@@ -220,11 +221,11 @@ function UserLine({ platform, handle, avatar }: { platform: Platform; handle: st
   const av = avatar ? <img className="av" src={avatar} alt="" /> : <span className="av" />;
   if (platform === "tiktok") return <div className="ui-user">@{handle}</div>;
   if (platform === "instagram")
-    return <div className="ui-user">{av}{handle}<span className="ui-pill">Follow</span></div>;
-  return <div className="ui-user">{av}@{handle}<span className="ui-pill solid">Subscribe</span></div>;
+    return <div className="ui-user">{av}{handle}<span className="ui-pill">{t("Follow")}</span></div>;
+  return <div className="ui-user">{av}@{handle}<span className="ui-pill solid">{t("Subscribe")}</span></div>;
 }
 
-function PhoneUI({ platform, handle, avatar, t }: { platform: Platform; handle: string; avatar: string | null; t: PreviewText }) {
+function PhoneUI({ platform, handle, avatar, tx }: { platform: Platform; handle: string; avatar: string | null; tx: PreviewText }) {
   const s = 1.55;
   const act = (icon: JSX.Element, label: string) => (
     <div className="act">{icon}<span>{label}</span></div>
@@ -235,14 +236,14 @@ function PhoneUI({ platform, handle, avatar, t }: { platform: Platform; handle: 
       <div className="ui-shade" />
       {platform === "tiktok" && (
         <div className="ui-top">
-          <span style={{ opacity: .7 }}>Following</span>
-          <span style={{ borderBottom: "2px solid #fff", paddingBottom: 3 }}>For You</span>
+          <span style={{ opacity: .7 }}>{t("Following")}</span>
+          <span style={{ borderBottom: "2px solid #fff", paddingBottom: 3 }}>{t("For You")}</span>
           <span style={{ position: "absolute", right: "5%" }}><IconSearch size={20} /></span>
         </div>
       )}
       {platform === "instagram" && (
         <div className="ui-top" style={{ justifyContent: "space-between", padding: "0 5%" }}>
-          <span style={{ fontSize: "1.25em", fontWeight: 700 }}>Reels ▾</span>
+          <span style={{ fontSize: "1.25em", fontWeight: 700 }}>{t("Reels")} ▾</span>
           <GCamera size={22} />
         </div>
       )}
@@ -260,7 +261,7 @@ function PhoneUI({ platform, handle, avatar, t }: { platform: Platform; handle: 
             {act(icon(GHeart), "0")}
             {act(icon(GComment), "0")}
             {act(icon(GBookmark), "0")}
-            {act(icon(GShare), "Share")}
+            {act(icon(GShare), t("Share"))}
             <span style={{ width: "2.2em", height: "2.2em", borderRadius: "50%", background: "#222", border: "5px solid #333" }} />
           </>
         )}
@@ -275,10 +276,10 @@ function PhoneUI({ platform, handle, avatar, t }: { platform: Platform; handle: 
         )}
         {platform === "youtube" && (
           <>
-            {act(icon(GThumbUp), "Like")}
-            {act(icon(GThumbDown), "Dislike")}
+            {act(icon(GThumbUp), t("Like"))}
+            {act(icon(GThumbDown), t("Dislike"))}
             {act(icon(GComment), "0")}
-            {act(icon(GShare), "Share")}
+            {act(icon(GShare), t("Share"))}
             <span style={{ width: "1.8em", height: "1.8em", borderRadius: 6, border: "2px solid #fff", background: "#333" }} />
           </>
         )}
@@ -287,14 +288,14 @@ function PhoneUI({ platform, handle, avatar, t }: { platform: Platform; handle: 
       <div className="ui-cap">
         {platform === "youtube" ? (
           <>
-            <div className="ui-text" style={{ WebkitLineClamp: 2, fontWeight: 500 }}>{t.title}</div>
+            <div className="ui-text" style={{ WebkitLineClamp: 2, fontWeight: 500 }}>{tx.title}</div>
             <UserLine platform={platform} handle={handle} avatar={avatar} />
           </>
         ) : (
           <>
             <UserLine platform={platform} handle={handle} avatar={avatar} />
-            <div className="ui-text" style={{ WebkitLineClamp: platform === "instagram" ? 1 : 2 }}>{t.caption || " "}</div>
-            <div className="ui-music"><GMusic size={14} />{platform === "tiktok" ? `original sound - ${handle}` : `${handle} · Original audio`}</div>
+            <div className="ui-text" style={{ WebkitLineClamp: platform === "instagram" ? 1 : 2 }}>{tx.caption || " "}</div>
+            <div className="ui-music"><GMusic size={14} />{platform === "tiktok" ? `${t("original sound")} - ${handle}` : `${handle} · ${t("Original audio")}`}</div>
           </>
         )}
       </div>
@@ -331,10 +332,10 @@ function SafeZones({ platform }: { platform: Platform }) {
 function PcSide({ platform }: { platform: Platform }) {
   const items: [JSX.Element, string][] =
     platform === "tiktok"
-      ? [[<GHome size={18} />, "For You"], [<IconSearch size={18} />, "Explore"], [<IconUser size={18} />, "Following"], [<GInbox size={18} />, "Messages"], [<IconUser size={18} />, "Profile"]]
+      ? [[<GHome size={18} />, t("For You")], [<IconSearch size={18} />, t("Explore")], [<IconUser size={18} />, t("Following")], [<GInbox size={18} />, t("Messages")], [<IconUser size={18} />, t("Profile")]]
       : platform === "instagram"
-        ? [[<GHome size={18} />, "Home"], [<IconSearch size={18} />, "Search"], [<GReel size={18} />, "Reels"], [<GSend size={18} />, "Messages"], [<IconUser size={18} />, "Profile"]]
-        : [[<GHome size={18} />, "Home"], [<GReel size={18} />, "Shorts"], [<GSubs size={18} />, "Subscriptions"], [<IconUser size={18} />, "You"]];
+        ? [[<GHome size={18} />, t("Home|tab")], [<IconSearch size={18} />, t("Search")], [<GReel size={18} />, t("Reels")], [<GSend size={18} />, t("Messages")], [<IconUser size={18} />, t("Profile")]]
+        : [[<GHome size={18} />, t("Home|tab")], [<GReel size={18} />, "Shorts"], [<GSubs size={18} />, t("Subscriptions")], [<IconUser size={18} />, t("You")]];
   return (
     <div className="pc-side">
       <div style={{ fontWeight: 800, fontSize: "1.2em", marginBottom: ".4em" }}>{META[platform].label}</div>
@@ -348,8 +349,8 @@ function PcRail({ platform }: { platform: Platform }) {
     <div className="act"><span className="circ">{icon}</span>{label}</div>
   );
   if (platform === "youtube")
-    return <div className="pc-rail">{c(<GThumbUp size={18} />, "Like")}{c(<GThumbDown size={18} />, "Dislike")}{c(<GComment size={18} />, "0")}{c(<GShare size={18} />, "Share")}{c(<GMore size={18} />, "")}</div>;
+    return <div className="pc-rail">{c(<GThumbUp size={18} />, t("Like"))}{c(<GThumbDown size={18} />, t("Dislike"))}{c(<GComment size={18} />, "0")}{c(<GShare size={18} />, t("Share"))}{c(<GMore size={18} />, "")}</div>;
   if (platform === "instagram")
     return <div className="pc-rail">{c(<GHeart size={18} />, "0")}{c(<GComment size={18} />, "0")}{c(<GSend size={18} />, "")}{c(<GBookmark size={18} />, "")}{c(<GMore size={18} />, "")}</div>;
-  return <div className="pc-rail">{c(<GHeart size={18} />, "0")}{c(<GComment size={18} />, "0")}{c(<GBookmark size={18} />, "0")}{c(<GShare size={18} />, "Share")}</div>;
+  return <div className="pc-rail">{c(<GHeart size={18} />, "0")}{c(<GComment size={18} />, "0")}{c(<GBookmark size={18} />, "0")}{c(<GShare size={18} />, t("Share"))}</div>;
 }

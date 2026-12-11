@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { api, errText } from "../api";
 import { META, fmtNum } from "../platforms";
-import type { Overview, Platform, Store } from "../types";
+import type { Overview, Platform, Store, VideoStat } from "../types";
 import { PLATFORMS } from "../types";
-import { IconExternal, IconRefresh } from "../icons";
+import { locale, t } from "../i18n";
+import { useTip } from "../components/Charts";
+import { IconChart, IconExternal, IconRefresh } from "../icons";
 
 const cache = new Map<Platform, { at: number; data: Overview }>();
 
@@ -43,34 +45,44 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
   if (!tab)
     return (
       <main className="main">
-        <div className="topbar"><h1>Insights</h1></div>
-        <div className="empty"><h2>No accounts connected</h2><div>Connect Instagram, TikTok or YouTube to see followers, views and how your latest videos do.</div><button className="btn primary" onClick={goAccounts}>Open Accounts</button></div>
+        <div className="topbar"><div className="title-block"><h1>{t("Insights")}</h1><span className="sub">{t("Followers, views and your latest videos")}</span></div></div>
+        <div className="scroll">
+          <div className="empty">
+            <span className="empty-ic"><IconChart size={22} /></span>
+            <h2>{t("No accounts connected")}</h2>
+            <div>{t("Connect Instagram, TikTok or YouTube to see followers, views and how your latest videos do.")}</div>
+            <button className="btn primary" onClick={goAccounts}>{t("Open Accounts")}</button>
+          </div>
+        </div>
       </main>
     );
 
   const acc = store.accounts.find((a) => a.platform === tab)!;
-  const followerWord = tab === "youtube" ? "Subscribers" : "Followers";
+  const withViews = (data?.videos ?? []).filter((v) => v.views != null);
+  const avg = withViews.length ? Math.round(withViews.reduce((s, v) => s + (v.views ?? 0), 0) / withViews.length) : null;
   return (
     <main className="main">
       <div className="topbar">
-        <h1>Insights</h1>
-        <span className="sub">{acc.displayName}{acc.username ? ` · ${acc.username.startsWith("@") ? acc.username : "@" + acc.username}` : ""}</span>
+        <div className="title-block">
+          <h1>{t("Insights")}</h1>
+          <span className="sub">{acc.displayName}{acc.username ? ` · ${acc.username.startsWith("@") ? acc.username : "@" + acc.username}` : ""}</span>
+        </div>
         <div className="spacer" />
-        <button className="btn" onClick={() => load(tab, true)} disabled={loading}><IconRefresh size={15} />{loading ? "Loading…" : "Refresh"}</button>
+        <button className="btn" onClick={() => load(tab, true)} disabled={loading}><IconRefresh size={15} />{loading ? t("Loading…") : t("Refresh")}</button>
       </div>
       <div className="tabs">
         {connected.map((p) => (
           <button key={p} className={`chip ${tab === p ? "on" : ""}`} onClick={() => setTab(p)}>
-            <span className="dot" style={{ background: META[p].color, display: "inline-block", marginRight: 8 }} />{META[p].label}
+            <span className="dot" style={{ background: `var(--c-${p})`, display: "inline-block", marginRight: 8 }} />{META[p].label}
           </button>
         ))}
       </div>
       <div className="scroll">
         {error && (
-          <div className="notice" style={{ background: "#2a1715", borderColor: "#5a2a26", color: "var(--err)", alignItems: "center" }}>
+          <div className="notice err">
             <div style={{ flex: 1 }}>{error}</div>
-            {/reconnect|sign-in|token|connect/i.test(error) && <button className="btn sm" onClick={goAccounts}>Open Accounts</button>}
-            <button className="btn sm" onClick={() => load(tab, true)}>Try again</button>
+            {/reconnect|sign-in|token|connect|anmeld|konten/i.test(error) && <button className="btn sm" onClick={goAccounts}>{t("Open Accounts")}</button>}
+            <button className="btn sm" onClick={() => load(tab, true)}>{t("Try again")}</button>
           </div>
         )}
         {loading && !data && (
@@ -79,32 +91,41 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
         {data && (
           <>
             <div className="stats">
-              <Stat label={followerWord} v={data.followers} />
-              <Stat label={tab === "youtube" ? "Channel views" : "Views (latest)"} v={data.totalViews} />
-              <Stat label={tab === "tiktok" ? "Total likes" : "Likes (latest)"} v={data.totalLikes} />
-              <Stat label={tab === "instagram" ? "Posts" : "Videos"} v={data.videoCount} />
+              <Stat label={tab === "youtube" ? t("Subscribers") : t("Followers")} v={data.followers} />
+              <Stat label={tab === "youtube" ? t("Channel views") : t("Views (latest)")} v={data.totalViews} />
+              <Stat label={tab === "tiktok" ? t("Total likes") : t("Likes (latest)")} v={data.totalLikes} />
+              <Stat label={tab === "instagram" ? t("Posts") : t("Videos")} v={data.videoCount} />
+              <Stat label={t("Average views per video")} v={avg} sub={withViews.length ? t("over the {n} latest", { n: withViews.length }) : undefined} />
             </div>
             {data.note && <div className="hint" style={{ padding: "0 28px 12px" }}>{data.note}</div>}
+            {withViews.length > 1 && (
+              <section className="chart-card">
+                <header><h3>{t("Views of your latest videos")}</h3><span className="hint">{t("Newest at the top")}</span></header>
+                <ViewBars videos={withViews.slice(0, 12)} />
+              </section>
+            )}
             <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr><th style={{ width: 56 }} /><th>Video</th><th>Published</th><th className="num">Views</th><th className="num">Likes</th><th className="num">Comments</th><th style={{ width: 40 }} /></tr>
-                </thead>
-                <tbody>
-                  {data.videos.map((v) => (
-                    <tr key={v.id}>
-                      <td>{v.thumbnail ? <img className="vthumb" src={v.thumbnail} alt="" /> : <div className="vthumb" />}</td>
-                      <td style={{ maxWidth: 420 }}><div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.title}</div></td>
-                      <td style={{ color: "var(--muted)" }}>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : "–"}</td>
-                      <td className="num">{fmtNum(v.views)}</td>
-                      <td className="num">{fmtNum(v.likes)}</td>
-                      <td className="num">{fmtNum(v.comments)}</td>
-                      <td>{v.url && <button className="icon-btn" onClick={() => openUrl(v.url!)} aria-label="Open video"><IconExternal size={15} /></button>}</td>
-                    </tr>
-                  ))}
-                  {data.videos.length === 0 && <tr><td colSpan={7} style={{ color: "var(--faint)" }}>No videos yet.</td></tr>}
-                </tbody>
-              </table>
+              <div className="table-card">
+                <table>
+                  <thead>
+                    <tr><th style={{ width: 56 }} /><th>{t("Video")}</th><th>{t("Published")}</th><th className="num">{t("Views")}</th><th className="num">{t("Likes")}</th><th className="num">{t("Comments")}</th><th style={{ width: 40 }} /></tr>
+                  </thead>
+                  <tbody>
+                    {data.videos.map((v) => (
+                      <tr key={v.id}>
+                        <td>{v.thumbnail ? <img className="vthumb" src={v.thumbnail} alt="" /> : <div className="vthumb" />}</td>
+                        <td style={{ maxWidth: 420 }}><div className="ellipsis">{v.title}</div></td>
+                        <td style={{ color: "var(--muted)" }}>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString(locale()) : "–"}</td>
+                        <td className="num">{fmtNum(v.views)}</td>
+                        <td className="num">{fmtNum(v.likes)}</td>
+                        <td className="num">{fmtNum(v.comments)}</td>
+                        <td>{v.url && <button className="icon-btn" onClick={() => openUrl(v.url!)} aria-label={t("Open video")}><IconExternal size={15} /></button>}</td>
+                      </tr>
+                    ))}
+                    {data.videos.length === 0 && <tr><td colSpan={7} style={{ color: "var(--faint)" }}>{t("No videos yet.")}</td></tr>}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </>
         )}
@@ -113,6 +134,25 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
   );
 }
 
-function Stat({ label, v }: { label: string; v: number | null }) {
-  return <div className="stat"><div className="eyebrow">{label}</div><div className="v">{fmtNum(v)}</div></div>;
+function Stat({ label, v, sub }: { label: string; v: number | null; sub?: string }) {
+  return <div className="stat"><div className="eyebrow">{label}</div><div className="v">{fmtNum(v)}</div>{sub && <div className="hint">{sub}</div>}</div>;
+}
+
+/** Horizontal bars, one per video, with the value at the tip. */
+function ViewBars({ videos }: { videos: VideoStat[] }) {
+  const tip = useTip();
+  const max = Math.max(1, ...videos.map((v) => v.views ?? 0));
+  return (
+    <div className="hbars">
+      {videos.map((v) => (
+        <div key={v.id} className="hbar-row"
+          onMouseMove={(e) => tip.show(e, <><b>{v.title || t("Untitled")}</b><div>{t("{n} views", { n: (v.views ?? 0).toLocaleString(locale()) })}</div>{v.likes != null && <div>{t("{n} likes", { n: v.likes.toLocaleString(locale()) })}</div>}</>)}
+          onMouseLeave={tip.hide}>
+          <span className="hbar-label ellipsis">{v.title || t("Untitled")}</span>
+          <span className="hbar-track"><span className="hbar" style={{ width: `${((v.views ?? 0) / max) * 100}%` }} /><span className="hbar-v">{fmtNum(v.views)}</span></span>
+        </div>
+      ))}
+      {tip.el}
+    </div>
+  );
 }

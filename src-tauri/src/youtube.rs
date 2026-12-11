@@ -10,9 +10,9 @@ const SCOPES: &str = "https://www.googleapis.com/auth/youtube.upload https://www
 const API: &str = "https://www.googleapis.com/youtube/v3";
 const CHUNK: u64 = 8 * 1024 * 1024; // multiple of 256 KiB, as Google requires
 
-fn need_creds(s: &Settings) -> Res<()> {
+fn need_creds(st: &AppState, s: &Settings) -> Res<()> {
     if s.google_client_id.trim().is_empty() || s.google_client_secret.trim().is_empty() {
-        return Err("Add your Google client ID and secret under Accounts › API setup first".into());
+        return Err(st.tr("Add your Google client ID and secret under Accounts › API setup first", "Trage zuerst deine Google-Client-ID und das Secret unter Konten ein"));
     }
     Ok(())
 }
@@ -27,7 +27,7 @@ async fn token_request(st: &AppState, form: &[(&str, &str)]) -> Res<Value> {
 
 pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
     let s = st.settings();
-    need_creds(&s)?;
+    need_creds(st, &s)?;
     let verifier = oauth::random_string(64);
     let state = oauth::random_string(24);
     let mut url = url::Url::parse("https://accounts.google.com/o/oauth2/v2/auth").unwrap();
@@ -77,7 +77,7 @@ pub async fn connect(st: &AppState) -> Res<(Account, TokenSet)> {
 
 pub async fn refresh(st: &AppState, refresh_token: &str) -> Res<TokenSet> {
     let s = st.settings();
-    need_creds(&s)?;
+    need_creds(st, &s)?;
     let v = token_request(
         st,
         &[
@@ -185,7 +185,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         "status": status,
     });
 
-    c.stage("Starting upload to YouTube", None);
+    c.stage(&c.state.tr("Starting upload to YouTube", "Upload zu YouTube startet"), None);
     let r = http
         .post("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status")
         .bearer_auth(&c.token)
@@ -205,7 +205,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         .ok_or("YouTube gave no upload address")?
         .to_string();
 
-    c.stage("Uploading to YouTube", None);
+    c.stage(&c.state.tr("Uploading to YouTube", "Lädt zu YouTube hoch"), None);
     let mut offset = 0u64;
     let mut video: Option<Value> = None;
     while offset < size {
@@ -245,7 +245,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let id = video["id"].as_str().unwrap_or_default().to_string();
     let got_privacy = video["status"]["privacyStatus"].as_str().unwrap_or_default().to_string();
 
-    c.stage("YouTube is processing the video", Some(JobStatus::Processing));
+    c.stage(&c.state.tr("YouTube is processing the video", "YouTube verarbeitet das Video"), Some(JobStatus::Processing));
     let mut processed = false;
     for _ in 0..60 {
         c.sleep(5).await?;
@@ -262,19 +262,19 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         }
     }
     let mut stage = if let Some(at) = scheduled {
-        format!("Scheduled on YouTube for {}", net::fmt_time(at))
+        format!("{} {}", c.state.tr("Scheduled on YouTube for", "Auf YouTube geplant für"), net::fmt_time(at, c.state.german()))
     } else {
         match got_privacy.as_str() {
-            "public" => "Live on YouTube".to_string(),
-            "unlisted" => "Uploaded as unlisted".to_string(),
-            _ => "Uploaded as private".to_string(),
+            "public" => c.state.tr("Live on YouTube", "Live auf YouTube"),
+            "unlisted" => c.state.tr("Uploaded as unlisted", "Als nicht gelistet hochgeladen"),
+            _ => c.state.tr("Uploaded as private", "Als privat hochgeladen"),
         }
     };
     if scheduled.is_none() && requested == "public" && got_privacy == "private" {
-        stage = "Uploaded, but YouTube kept it private: your Google API project is not verified yet".into();
+        stage = c.state.tr("Uploaded, but YouTube kept it private: your Google API project is not verified yet", "Hochgeladen, aber YouTube hält es privat: dein Google-API-Projekt ist noch nicht verifiziert");
     }
     if !processed {
-        stage.push_str(" · still processing");
+        stage.push_str(&c.state.tr(" · still processing", " · wird noch verarbeitet"));
     }
     Ok(Outcome { url: Some(format!("https://youtube.com/shorts/{id}")), remote_id: Some(id), stage })
 }

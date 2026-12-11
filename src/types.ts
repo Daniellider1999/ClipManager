@@ -9,6 +9,8 @@ export interface Settings {
   watchFolder: string | null;
   closeToTray: boolean;
   maxParallel: number;
+  /** Interface preferences; see prefs.ts. */
+  ui: Record<string, unknown>;
 }
 
 export interface Clip {
@@ -20,6 +22,8 @@ export interface Clip {
   duration: number | null;
   width: number | null;
   height: number | null;
+  /** Board column the user put it in: inbox, ready or published (posted by hand). */
+  stage: "inbox" | "ready" | "published" | null;
 }
 
 export interface Account {

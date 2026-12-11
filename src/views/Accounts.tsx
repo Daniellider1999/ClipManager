@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { api, errText } from "../api";
 import { META } from "../platforms";
 import type { Platform, Settings, Store } from "../types";
 import { PLATFORMS } from "../types";
 import { IconCopy } from "../icons";
+import { t } from "../i18n";
 
 const REDIRECT = "http://127.0.0.1:47615/callback";
 
@@ -18,7 +18,7 @@ function Copy({ text }: { text: string }) {
   return (
     <div className="code">
       <span>{text}</span>
-      <button className="icon-btn" aria-label="Copy" onClick={() => { navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+      <button className="icon-btn" aria-label={t("Copy")} onClick={() => { navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); }}>
         {done ? "✓" : <IconCopy size={14} />}
       </button>
     </div>
@@ -29,9 +29,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
   const [s, setS] = useState<Settings>(store.settings);
   const [busy, setBusy] = useState<Platform | null>(null);
   const [igToken, setIgToken] = useState("");
-  const [autostart, setAutostart] = useState(false);
-  useEffect(() => setS(store.settings), [store.settings]);
-  useEffect(() => { isEnabled().then(setAutostart).catch(() => {}); }, []);
+    useEffect(() => setS(store.settings), [store.settings]);
 
   const dirty = JSON.stringify(s) !== JSON.stringify(store.settings);
   const save = async (next: Settings = s) => {
@@ -48,7 +46,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
     try {
       await api.connect(p, p === "instagram" ? igToken : undefined);
       setIgToken("");
-      toast(`${META[p].label} connected`, "ok");
+      toast(t("{platform} connected", { platform: META[p].label }), "ok");
     } catch (e) {
       toast(errText(e), "err");
     } finally {
@@ -62,10 +60,12 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
   return (
     <main className="main">
       <div className="topbar">
-        <h1>Accounts</h1>
-        <span className="sub">Sign-ins are kept in Windows Credential Manager on this PC</span>
+        <div className="title-block">
+          <h1>{t("Accounts")}</h1>
+          <span className="sub">{t("Sign-ins are kept in Windows Credential Manager on this PC")}</span>
+        </div>
         <div className="spacer" />
-        {dirty && <button className="btn primary" onClick={() => save()}>Save API keys</button>}
+        {dirty && <button className="btn primary" onClick={() => save()}>{t("Save API keys")}</button>}
       </div>
       <div className="scroll">
         <div className="acct-grid">
@@ -78,99 +78,75 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                   {acc?.avatarUrl ? <img className="avatar" src={acc.avatarUrl} alt="" /> : <span className="avatar" style={{ display: "grid", placeItems: "center" }}><span className="dot" style={{ background: META[p].color, width: 12, height: 12 }} /></span>}
                   <div style={{ minWidth: 0 }}>
                     <h2 style={{ fontSize: 15 }}>{META[p].label}</h2>
-                    <div className="hint">{acc ? `${acc.displayName}${acc.username ? " · " + acc.username : ""}` : "Not connected"}</div>
+                    <div className="hint">{acc ? `${acc.displayName}${acc.username ? " · " + acc.username : ""}` : t("Not connected")}</div>
                   </div>
                   <div className="spacer" />
-                  {acc && <button className="btn sm" onClick={() => api.disconnect(p)}>Disconnect</button>}
+                  {acc && <button className="btn sm" onClick={() => api.disconnect(p)}>{t("Disconnect")}</button>}
                 </div>
-                {expiring && <div className="warn-t">The Instagram token runs out soon: paste a fresh one below.</div>}
+                {expiring && <div className="warn-t">{t("The Instagram token runs out soon: paste a fresh one below.")}</div>}
 
                 {p === "youtube" && (
                   <>
                     <details open={!hasCreds(p)}>
-                      <summary>API setup (once)</summary>
+                      <summary>{t("API setup (once)")}</summary>
                       <ol className="steps">
-                        <li>In <Link href="https://console.cloud.google.com/projectcreate">Google Cloud Console</Link>, create a project.</li>
-                        <li>Enable the <Link href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</Link>.</li>
-                        <li>Under <b>Google Auth Platform</b>, set up the consent screen (External) and set its publishing status to <b>In production</b>. In Testing, Google signs you out every 7 days.</li>
-                        <li>Under <b>Clients</b>, create an OAuth client of type <b>Desktop app</b> and paste its ID and secret here.</li>
+                        <li>{t("In {link}, create a project.").split("{link}")[0]}<Link href="https://console.cloud.google.com/projectcreate">Google Cloud Console</Link>{t("In {link}, create a project.").split("{link}")[1]}</li>
+                        <li>{t("Enable the {link}.").split("{link}")[0]}<Link href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">YouTube Data API v3</Link>{t("Enable the {link}.").split("{link}")[1]}</li>
+                        <li>{t("Under Google Auth Platform, set up the consent screen (External) and set its publishing status to In production. In Testing, Google signs you out every 7 days.")}</li>
+                        <li>{t("Under Clients, create an OAuth client of type Desktop app and paste its ID and secret here.")}</li>
                       </ol>
-                      <div className="hint">Google keeps uploads from new API projects private until the project passes the free <Link href="https://support.google.com/youtube/contact/yt_api_form">YouTube API audit</Link>. Each upload uses 1,600 of the 10,000 daily quota units, so about 6 uploads a day.</div>
+                      <div className="hint">{t("Google keeps uploads from new API projects private until the project passes the free YouTube API audit. Each upload uses 1,600 of the 10,000 daily quota units, so about 6 uploads a day.")} <Link href="https://support.google.com/youtube/contact/yt_api_form">{t("Audit form")}</Link></div>
                     </details>
-                    <label className="field"><span>Client ID</span><input className="input" type="text" value={s.googleClientId} onChange={(e) => setS({ ...s, googleClientId: e.target.value.trim() })} /></label>
-                    <label className="field"><span>Client secret</span><input className="input" type="password" value={s.googleClientSecret} onChange={(e) => setS({ ...s, googleClientSecret: e.target.value.trim() })} /></label>
+                    <label className="field"><span>{t("Client ID")}</span><input className="input" type="text" value={s.googleClientId} onChange={(e) => setS({ ...s, googleClientId: e.target.value.trim() })} /></label>
+                    <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.googleClientSecret} onChange={(e) => setS({ ...s, googleClientSecret: e.target.value.trim() })} /></label>
                   </>
                 )}
 
                 {p === "tiktok" && (
                   <>
                     <details open={!hasCreds(p)}>
-                      <summary>API setup (once)</summary>
+                      <summary>{t("API setup (once)")}</summary>
                       <ol className="steps">
-                        <li>On <Link href="https://developers.tiktok.com/apps">TikTok for Developers</Link>, create an app with the <b>Desktop</b> platform.</li>
-                        <li>Add the products <b>Login Kit</b> and <b>Content Posting API</b> (switch on <b>Direct Post</b>), with the scopes user.info.basic, user.info.profile, user.info.stats, video.list, video.publish and video.upload.</li>
-                        <li>Add this redirect URI to Login Kit:</li>
+                        <li>{t("On {link}, create an app with the Desktop platform.").split("{link}")[0]}<Link href="https://developers.tiktok.com/apps">TikTok for Developers</Link>{t("On {link}, create an app with the Desktop platform.").split("{link}")[1]}</li>
+                        <li>{t("Add the products Login Kit and Content Posting API (switch on Direct Post), with the scopes user.info.basic, user.info.profile, user.info.stats, video.list, video.publish and video.upload.")}</li>
+                        <li>{t("Add this redirect URI to Login Kit:")}</li>
                       </ol>
                       <Copy text={REDIRECT} />
-                      <div className="hint" style={{ marginTop: 8 }}>Until TikTok audits your app, posts are visible only to you, and your TikTok account must be set to private while posting. "Send to TikTok drafts" works without that limit.</div>
+                      <div className="hint" style={{ marginTop: 8 }}>{t("Until TikTok audits your app, posts are visible only to you, and your TikTok account must be set to private while posting. \"Send to TikTok drafts\" works without that limit.")}</div>
                     </details>
-                    <label className="field"><span>Client key</span><input className="input" type="text" value={s.tiktokClientKey} onChange={(e) => setS({ ...s, tiktokClientKey: e.target.value.trim() })} /></label>
-                    <label className="field"><span>Client secret</span><input className="input" type="password" value={s.tiktokClientSecret} onChange={(e) => setS({ ...s, tiktokClientSecret: e.target.value.trim() })} /></label>
+                    <label className="field"><span>{t("Client key")}</span><input className="input" type="text" value={s.tiktokClientKey} onChange={(e) => setS({ ...s, tiktokClientKey: e.target.value.trim() })} /></label>
+                    <label className="field"><span>{t("Client secret")}</span><input className="input" type="password" value={s.tiktokClientSecret} onChange={(e) => setS({ ...s, tiktokClientSecret: e.target.value.trim() })} /></label>
                   </>
                 )}
 
                 {p === "instagram" && (
                   <>
                     <details open={!acc}>
-                      <summary>How to get the access token</summary>
+                      <summary>{t("How to get the access token")}</summary>
                       <ol className="steps">
-                        <li>Make the Instagram account a <b>Professional</b> (Creator or Business) account in the Instagram app.</li>
-                        <li>On <Link href="https://developers.facebook.com/apps/creation/">Meta for Developers</Link>, create an app with the use case <b>Manage messaging & content on Instagram</b>.</li>
-                        <li>Under <b>App roles › Roles</b>, add your account as an <b>Instagram tester</b> and accept the invite in Instagram.</li>
-                        <li>In <b>API setup with Instagram login</b>, press <b>Generate token</b> next to your account, sign in and paste the token below. Allow content publishing and insights.</li>
+                        <li>{t("Make the Instagram account a Professional (Creator or Business) account in the Instagram app.")}</li>
+                        <li>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[0]}<Link href="https://developers.facebook.com/apps/creation/">Meta for Developers</Link>{t("On {link}, create an app with the use case Manage messaging & content on Instagram.").split("{link}")[1]}</li>
+                        <li>{t("Under App roles › Roles, add your account as an Instagram tester and accept the invite in Instagram.")}</li>
+                        <li>{t("In API setup with Instagram login, press Generate token next to your account, sign in and paste the token below. Allow content publishing and insights.")}</li>
                       </ol>
-                      <div className="hint">Tokens last 60 days; ClipManager renews it automatically each week as long as it runs now and then.</div>
+                      <div className="hint">{t("Tokens last 60 days; ClipManager renews it automatically each week as long as it runs now and then.")}</div>
                     </details>
-                    <label className="field"><span>{acc ? "Replace access token" : "Access token"}</span><input className="input" type="password" value={igToken} onChange={(e) => setIgToken(e.target.value.trim())} placeholder="IGAA…" /></label>
+                    <label className="field"><span>{acc ? t("Replace access token") : t("Access token")}</span><input className="input" type="password" value={igToken} onChange={(e) => setIgToken(e.target.value.trim())} placeholder="IGAA…" /></label>
                   </>
                 )}
 
                 {(!acc || p === "instagram") && (
                   <button className="btn primary" disabled={busy !== null || !hasCreds(p) || (p === "instagram" && !igToken)} onClick={() => connect(p)}>
-                    {busy === p ? (p === "instagram" ? "Checking…" : "Waiting for your browser…") : p === "instagram" ? (acc ? "Use new token" : "Connect Instagram") : `Sign in with ${p === "youtube" ? "Google" : "TikTok"}`}
+                    {busy === p ? (p === "instagram" ? t("Checking…") : t("Waiting for your browser…")) : p === "instagram" ? (acc ? t("Use new token") : t("Connect Instagram")) : t("Sign in with {who}", { who: p === "youtube" ? "Google" : "TikTok" })}
                   </button>
                 )}
-                {acc && p !== "instagram" && <button className="btn" disabled={busy !== null} onClick={() => connect(p)}>{busy === p ? "Waiting for your browser…" : "Switch account"}</button>}
+                {acc && p !== "instagram" && <button className="btn" disabled={busy !== null} onClick={() => connect(p)}>{busy === p ? t("Waiting for your browser…") : t("Switch account")}</button>}
               </section>
             );
           })}
         </div>
 
-        <div className="settings">
-          <h2 style={{ fontSize: 15 }}>App settings</h2>
-          <label className="check">
-            <input type="checkbox" checked={autostart} onChange={async (e) => {
-              try { if (e.target.checked) await enable(); else await disable(); setAutostart(await isEnabled()); } catch (err) { toast(errText(err), "err"); }
-            }} />
-            Start with Windows (in the tray), so scheduled posts go out
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={s.closeToTray} onChange={(e) => { const n = { ...s, closeToTray: e.target.checked }; setS(n); save(n); }} />
-            Closing the window keeps ClipManager running in the tray
-          </label>
-          <label className="field" style={{ maxWidth: 260 }}>
-            <span>Uploads at the same time</span>
-            <select className="select" value={s.maxParallel} onChange={(e) => { const n = { ...s, maxParallel: Number(e.target.value) }; setS(n); save(n); }}>
-              {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          {s.watchFolder && (
-            <div className="row">
-              <span className="hint">Watching {s.watchFolder}</span>
-              <button className="btn sm" onClick={() => { const n = { ...s, watchFolder: null }; setS(n); save(n); }}>Stop watching</button>
-            </div>
-          )}
-        </div>
+        <div className="hint" style={{ padding: "0 28px 28px" }}>{t("App settings moved to Settings in the sidebar.")}</div>
       </div>
     </main>
   );

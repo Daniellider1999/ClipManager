@@ -56,6 +56,8 @@ pub struct Settings {
     pub watch_folder: Option<String>,
     pub close_to_tray: bool,
     pub max_parallel: u32,
+    /// Interface preferences (theme, layout, language, dashboard). Owned by the UI.
+    pub ui: serde_json::Value,
 }
 
 impl Default for Settings {
@@ -68,6 +70,7 @@ impl Default for Settings {
             watch_folder: None,
             close_to_tray: true,
             max_parallel: 2,
+            ui: serde_json::json!({}),
         }
     }
 }
@@ -83,6 +86,8 @@ pub struct Clip {
     pub duration: Option<f64>,
     pub width: Option<u32>,
     pub height: Option<u32>,
+    /// Board column set by the user: inbox, ready or published (posted by hand).
+    pub stage: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -247,6 +252,16 @@ impl AppState {
 
     pub fn settings(&self) -> Settings {
         self.store.lock().unwrap().settings.clone()
+    }
+
+    /// The interface language, for status texts written by the backend.
+    pub fn german(&self) -> bool {
+        self.store.lock().unwrap().settings.ui["language"].as_str() == Some("de")
+    }
+
+    /// Picks the English or German text.
+    pub fn tr(&self, en: &str, de: &str) -> String {
+        if self.german() { de.to_string() } else { en.to_string() }
     }
 
     pub fn close_to_tray(&self) -> bool {

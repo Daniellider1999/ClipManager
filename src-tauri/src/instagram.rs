@@ -142,7 +142,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let acc = st.account(Platform::Instagram).ok_or("Instagram is not connected")?;
     let size = c.progress.total;
 
-    c.stage("Creating the reel on Instagram", None);
+    c.stage(&c.state.tr("Creating the reel on Instagram", "Erstellt das Reel auf Instagram"), None);
     let mut form: Vec<(&str, String)> = vec![
         ("media_type", "REELS".into()),
         ("upload_type", "resumable".into()),
@@ -156,7 +156,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
     let container_id = container["id"].as_str().ok_or("Instagram gave no container id")?.to_string();
     let upload_uri = container["uri"].as_str().ok_or("Instagram gave no upload address")?.to_string();
 
-    c.stage("Uploading to Instagram", None);
+    c.stage(&c.state.tr("Uploading to Instagram", "Lädt zu Instagram hoch"), None);
     let body = net::body_from_file(&j.path, c.progress.clone()).await?;
     let r = st
         .http
@@ -173,7 +173,7 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         return Err(net::api_error("Instagram", r).await);
     }
 
-    c.stage("Instagram is preparing the reel", Some(JobStatus::Processing));
+    c.stage(&c.state.tr("Instagram is preparing the reel", "Instagram bereitet das Reel vor"), Some(JobStatus::Processing));
     let mut ready = false;
     for _ in 0..120 {
         c.sleep(5).await?;
@@ -193,12 +193,12 @@ pub async fn upload(c: &JobCtx) -> Res<Outcome> {
         return Err("Instagram took more than 10 minutes to prepare the reel; retry later".into());
     }
 
-    c.stage("Publishing on Instagram", None);
+    c.stage(&c.state.tr("Publishing on Instagram", "Veröffentlicht auf Instagram"), None);
     let published = post(st, &c.token, &format!("{}/media_publish", acc.user_id), &[("creation_id", container_id)]).await?;
     let media_id = published["id"].as_str().ok_or("Instagram did not confirm publishing")?.to_string();
     let url = get(st, &c.token, &media_id, &[("fields", "permalink")])
         .await
         .ok()
         .and_then(|v| v["permalink"].as_str().map(|s| s.to_string()));
-    Ok(Outcome { remote_id: Some(media_id), url, stage: "Live on Instagram".into() })
+    Ok(Outcome { remote_id: Some(media_id), url, stage: c.state.tr("Live on Instagram", "Live auf Instagram") })
 }

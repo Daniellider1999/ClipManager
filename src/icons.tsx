@@ -59,3 +59,21 @@ export const GInbox = mk(<><path d="M3 13h5l1 3h6l1-3h5" /><path d="M5 5h14l2 8v
 export const GPlusBox = mk(<><rect x="4" y="5" width="16" height="14" rx="4" /><path d="M12 9v6M9 12h6" /></>);
 export const GReel = mk(<><rect x="3" y="3" width="18" height="18" rx="5" /><path d="M3 8h18M8 3l3 5M14 3l3 5" /><path d="M10 12v5l4-2.5z" /></>);
 export const GSubs = mk(<><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M6 4h12" /><path d="M10 11v5l4-2.5z" /></>);
+
+// Navigation, dashboard and settings.
+export const IconHome = mk(<><path d="M3 11 12 4l9 7" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></>);
+export const IconBoard = mk(<><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>);
+export const IconTiles = mk(<><rect x="3" y="3" width="11" height="8" rx="1.5" /><rect x="16" y="3" width="5" height="8" rx="1.5" /><rect x="3" y="13" width="5" height="8" rx="1.5" /><rect x="10" y="13" width="11" height="8" rx="1.5" /></>);
+export const IconRows = mk(<><rect x="3" y="4" width="18" height="4" rx="1" /><rect x="3" y="10" width="18" height="4" rx="1" /><rect x="3" y="16" width="18" height="4" rx="1" /></>);
+export const IconSettings = mk(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>);
+export const IconChevronLeft = mk(<path d="M15 6l-6 6 6 6" />);
+export const IconChevronRight = mk(<path d="M9 6l6 6-6 6" />);
+export const IconChevronUp = mk(<path d="M6 15l6-6 6 6" />);
+export const IconChevronDown = mk(<path d="M6 9l6 6 6-6" />);
+export const IconGlobe = mk(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18" /></>);
+export const IconPalette = mk(<><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.3-1.7-.4-1 .2-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5.5-4-10-9-10z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10" cy="7" r="1" /><circle cx="14.5" cy="7" r="1" /></>);
+export const IconUpload = mk(<><path d="M12 16V4M7 9l5-5 5 5" /><path d="M5 20h14" /></>);
+export const IconInfo = mk(<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.5" /></>);
+export const IconSparkle = mk(<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />);
+export const IconFilm = mk(<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 3v18M16 3v18M4 8h4M4 13h4M4 18h4M16 8h4M16 13h4M16 18h4" /></>);
+export const IconBolt = mk(<path d="M13 2 4 14h7l-1 8 9-12h-7z" />);
