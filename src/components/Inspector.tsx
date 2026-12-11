@@ -7,6 +7,7 @@ import { PLATFORMS } from "../types";
 import { IconEye, IconTrash } from "../icons";
 import type { PreviewText } from "./Preview";
 import { t, tn } from "../i18n";
+import { postNote } from "../limits";
 
 interface Draft {
   targets: Record<Platform, boolean>;
@@ -249,6 +250,7 @@ export default function Inspector({ clip, accounts, creator, creatorError, onPre
                 <option value="private">{t("Private")}</option>
               </select>
             </label>
+            {postNote("youtube") && <div className="post-limit">{postNote("youtube")}</div>}
             <div className="field">
               <span>{t("Made for kids? (required by YouTube)")}</span>
               <div className="row">
@@ -270,6 +272,7 @@ export default function Inspector({ clip, accounts, creator, creatorError, onPre
               <button className={d.ttMode === "direct" ? "on" : ""} onClick={() => set({ ttMode: "direct" })}>{t("Post directly")}</button>
               <button className={d.ttMode === "inbox" ? "on" : ""} onClick={() => set({ ttMode: "inbox" })}>{t("Send to TikTok drafts")}</button>
             </div>
+            {d.ttMode === "direct" && postNote("tiktok") && <div className="post-limit">{postNote("tiktok")}</div>}
             {d.ttMode === "inbox" ? (
               <div className="hint">{t("The video lands in your TikTok inbox; you finish the caption and settings in the TikTok app.")}</div>
             ) : (

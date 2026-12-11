@@ -6,6 +6,7 @@ import type { Platform, Settings, Store } from "../types";
 import { PLATFORMS } from "../types";
 import { IconCopy } from "../icons";
 import { t } from "../i18n";
+import { limits } from "../limits";
 
 const REDIRECT = "http://127.0.0.1:47615/callback";
 
@@ -101,9 +102,15 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                   <ul>{uses[p].map((u) => <li key={u}>{u}</li>)}</ul>
                   <div className="hint">{t("It never posts without your action. You can remove access any time.")}</div>
                 </div>
-                {p === "instagram" && builtIn(p) && !acc && (
-                  <div className="hint">{t("Needs an Instagram Professional (Creator or Business) account. While ClipManager is in tester mode, your account must also be added as a tester by the developer.")}</div>
-                )}
+                {(() => {
+                  const l = limits(p);
+                  return l && (
+                    <div className="acct-limits">
+                      <div className="acct-limits-h">{t("Current limits")} · <b>{l.status}</b></div>
+                      <ul>{l.items.map((x) => <li key={x}>{x}</li>)}</ul>
+                    </div>
+                  );
+                })()}
 
                 {canSignIn(p) ? (
                   <div className="row">

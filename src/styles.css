@@ -690,3 +690,8 @@ details summary { cursor: pointer; color: var(--accent-text); font-weight: 600; 
 .acct-uses { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: color-mix(in srgb, var(--panel) 60%, transparent); }
 .acct-uses ul { margin: 6px 0; padding-left: 18px; font-size: 13px; }
 .acct-uses li { margin: 2px 0; }
+.acct-limits { border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: 10px; padding: 10px 12px; background: var(--warn-soft); font-size: 12px; }
+.acct-limits-h { color: var(--warn); }
+.acct-limits ul { margin: 6px 0 0; padding-left: 18px; color: var(--text); line-height: 1.45; }
+.acct-limits li { margin: 2px 0; }
+.post-limit { color: var(--warn); font-size: 12px; line-height: 1.45; }
