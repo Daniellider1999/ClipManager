@@ -7,8 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "tauri": "tauri",
-    "release:patch": "npm version patch -m \"ClipManager %s\" && git push --follow-tags",
-    "release:minor": "npm version minor -m \"ClipManager %s\" && git push --follow-tags"
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

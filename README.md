@@ -24,12 +24,13 @@ Installed copies check GitHub Releases at start and every 6 hours, and show
 "Update available → Update now" in the sidebar. To ship a new version:
 
 ```powershell
-npm run release:patch   # 1.0.0 → 1.0.1, commits, tags and pushes; use release:minor for 1.1.0
+npm run release -- patch "Fixed the TikTok caption limit" "Faster thumbnails"   # or minor / major
 ```
 
-The tag starts `.github/workflows/release.yml`, which builds the installer on GitHub, signs the update
-with the `TAURI_SIGNING_PRIVATE_KEY` secret and publishes the release with `latest.json`. Edit the
-release on GitHub afterwards to write proper release notes; the app shows them in the update prompt.
+This bumps the version, commits, and pushes a tag whose notes become the release notes (the app shows
+them in the update prompt). The tag starts `.github/workflows/release.yml`, which builds the installer
+on GitHub, signs the update with the `TAURI_SIGNING_PRIVATE_KEY` secret and publishes the release with
+`latest.json`.
 
 The signing key lives in `%USERPROFILE%\.tauri\clipmanager.key` (never in the repo). **Back it up**: if
 it's lost, installed copies can't accept updates any more and everyone has to reinstall once.
