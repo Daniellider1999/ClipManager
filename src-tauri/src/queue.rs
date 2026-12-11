@@ -60,6 +60,9 @@ async fn run(st: Arc<AppState>, job: Job) {
     };
     st.cancels.lock().unwrap().remove(&job.id);
     let canceled = cancel.is_cancelled();
+    // Translate before update_job: it holds the store lock while running the closure,
+    // and tr() locks the store too (std Mutex is not reentrant, so that froze the app).
+    let (canceled_text, failed_text) = (st.tr("Canceled", "Abgebrochen"), st.tr("Failed", "Fehlgeschlagen"));
     st.update_job(
         &job.id,
         |j| {
@@ -75,12 +78,12 @@ async fn run(st: Arc<AppState>, job: Job) {
                 }
                 Err(e) if canceled => {
                     j.status = JobStatus::Canceled;
-                    j.stage = st.tr("Canceled", "Abgebrochen");
+                    j.stage = canceled_text;
                     let _ = e;
                 }
                 Err(e) => {
                     j.status = JobStatus::Failed;
-                    j.stage = st.tr("Failed", "Fehlgeschlagen");
+                    j.stage = failed_text;
                     j.error = Some(e);
                 }
             }
