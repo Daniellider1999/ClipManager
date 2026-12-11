@@ -49,7 +49,8 @@ export function limits(p: Platform, builtIn = true): Limits | null {
   return {
     status: t("Tester access"),
     items: [
-      t("Your Instagram account must be Professional (Creator or Business) and added as a tester by the developer."),
+      t("The Facebook account you sign in with must be added as a tester by the developer."),
+      t("Your Instagram account must be Professional (Creator or Business) and added to a Meta business portfolio (free, at business.facebook.com)."),
       t("Reels are posted publicly as usual."),
     ],
   };
