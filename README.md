@@ -6,7 +6,7 @@
   <a href="https://github.com/Daniellider1999/ClipManager/releases/latest"><img src="https://img.shields.io/github/v/release/Daniellider1999/ClipManager?style=for-the-badge&label=version&color=FB7C90&labelColor=1b1030" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-7C9CFF?style=for-the-badge&labelColor=1b1030" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Tauri%202-Rust%20%2B%20React-2DCDB8?style=for-the-badge&labelColor=1b1030" alt="Built with Tauri 2, Rust and React">
-  <img src="https://img.shields.io/badge/price-free-A6DC4A?style=for-the-badge&labelColor=1b1030" alt="Free">
+  <img src="https://img.shields.io/badge/license-MIT-A6DC4A?style=for-the-badge&labelColor=1b1030" alt="MIT license">
 </p>
 
 <h3 align="center"><a href="https://github.com/Daniellider1999/ClipManager/releases/latest">⬇️ Download for Windows</a></h3>
@@ -21,7 +21,7 @@
 
 ---
 
-ClipManager takes the videos on your PC and posts them to **Instagram Reels**, **TikTok** and **YouTube Shorts**.
+ClipManager is free and open source. It takes the videos on your PC and posts them to **Instagram Reels**, **TikTok** and **YouTube Shorts**.
 Write the caption once, check how the clip will look in each app, then post it right away or plan it for later.
 Uploads go straight from your computer to the platforms, with no ClipManager server in between.
 
@@ -181,6 +181,10 @@ The signing key lives in `%USERPROFILE%\.tauri\clipmanager.key`, never in the re
 copies can't accept updates and everyone has to reinstall once.
 
 </details>
+
+## License
+
+[MIT](LICENSE): use, change and share the code freely, as long as you keep the copyright notice.
 
 ---
 
