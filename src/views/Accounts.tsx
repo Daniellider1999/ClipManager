@@ -108,6 +108,7 @@ export default function Accounts({ store, toast }: { store: Store; toast: (m: st
                   <div className="hint">{t("ClipManager will be able to:")}</div>
                   <ul>{uses[p].map((u) => <li key={u}>{u}</li>)}</ul>
                   <div className="hint">{t("It never posts without your action. You can remove access any time.")}</div>
+                  {p === "youtube" && <div className="hint">{withLink(t("By connecting YouTube you agree to the {link}."), "https://www.youtube.com/t/terms", t("YouTube Terms of Service"))}</div>}
                 </div>
                 {(() => {
                   const l = limits(p, builtIn(p) || ownKeys(p));

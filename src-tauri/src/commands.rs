@@ -127,6 +127,11 @@ pub async fn connect_account(state: St<'_>, platform: Platform, token: Option<St
 
 #[tauri::command]
 pub fn disconnect_account(state: St, platform: Platform) -> Store {
+    if platform == Platform::Youtube {
+        if let Some(token) = secrets::get(platform, "refresh").or_else(|| secrets::get(platform, "access")) {
+            tauri::async_runtime::spawn(youtube::revoke(state.http.clone(), token));
+        }
+    }
     secrets::clear(platform);
     state.store.lock().unwrap().accounts.retain(|a| a.platform != platform);
     state.commit()

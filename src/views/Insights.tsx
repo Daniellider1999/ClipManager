@@ -115,9 +115,10 @@ export default function Insights({ store, goAccounts }: { store: Store; goAccoun
             <div className="stats">
               <Stat label={tab === "youtube" ? t("Subscribers") : t("Followers")} v={data.followers} />
               <Stat label={tab === "youtube" ? t("Channel views") : t("Views (latest)")} v={data.totalViews} />
-              <Stat label={tab === "tiktok" ? t("Total likes") : t("Likes (latest)")} v={data.totalLikes} />
-              <Stat label={tab === "instagram" ? t("Posts") : t("Videos")} v={data.videoCount} />
-              <Stat label={t("Average views per video")} v={avg} sub={withViews.length ? t("over the {n} latest", { n: withViews.length }) : undefined} />
+              {/* YouTube's API policy (III.E.4.h) forbids self-calculated metrics, so its tab shows only numbers the API returns. */}
+              {tab !== "youtube" && <Stat label={tab === "tiktok" ? t("Total likes") : t("Likes (latest)")} v={data.totalLikes} />}
+              <Stat label={tab === "instagram" ? t("Posts") : tab === "youtube" ? t("Public videos") : t("Videos")} v={data.videoCount} />
+              {tab !== "youtube" && <Stat label={t("Average views per video")} v={avg} sub={withViews.length ? t("over the {n} latest", { n: withViews.length }) : undefined} />}
             </div>
             {data.note && <div className="hint" style={{ padding: "0 28px 12px" }}>{data.note}</div>}
             {withViews.length > 1 && (

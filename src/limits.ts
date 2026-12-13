@@ -7,8 +7,6 @@ import { t } from "./i18n";
 export const PENDING = {
   /** Google: app published but not verified yet (sign-in shows an "unverified app" warning). */
   googleUnverified: true,
-  /** Google: app verification + YouTube API audit (uploads locked private, ~6 uploads/day in total). */
-  youtubeAudit: true,
   /** TikTok: app review (sign-in not open to everyone). */
   tiktokReview: true,
   /** TikTok: Direct Post audit (direct posts only to private accounts, visible only to you). */
@@ -25,10 +23,8 @@ export function limits(p: Platform, builtIn = true): Limits | null {
   const items: string[] = [];
   if (p === "youtube") {
     if (PENDING.googleUnverified) items.push(t("At sign-in Google warns that the app isn't verified yet: click \"Advanced\", then \"Go to ClipManager\"."));
-    if (PENDING.youtubeAudit) {
-      items.push(t("Uploads stay private: YouTube locks them, so they can't be made public later."));
-      items.push(t("About 6 uploads a day in total, shared by all ClipManager users."));
-    }
+    // Default API quota. Public uploads need no audit since 2 Nov 2026; an audit is only needed to raise this number.
+    if (items.length) items.push(t("Up to 100 uploads a day in total, shared by all ClipManager users."));
     return items.length ? { status: t("Under review by Google"), items } : null;
   }
   if (p === "tiktok") {
@@ -57,7 +53,6 @@ export function limits(p: Platform, builtIn = true): Limits | null {
 
 /** One line for the post settings, or null. */
 export function postNote(p: Platform): string | null {
-  if (p === "youtube" && PENDING.youtubeAudit) return t("While ClipManager is under review by Google, every upload stays private.");
   if (p === "tiktok" && PENDING.tiktokDirectPost) return t("While ClipManager is under review by TikTok, direct posts need a private account and are visible only to you. Use drafts to post publicly.");
   return null;
 }

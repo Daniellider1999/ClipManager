@@ -250,7 +250,6 @@ export default function Inspector({ clip, accounts, creator, creatorError, onPre
                 <option value="private">{t("Private")}</option>
               </select>
             </label>
-            {postNote("youtube") && <div className="post-limit">{postNote("youtube")}</div>}
             <div className="field">
               <span>{t("Made for kids? (required by YouTube)")}</span>
               <div className="row">

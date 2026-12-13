@@ -40,7 +40,7 @@ it's lost, installed copies can't accept updates any more and everyone has to re
 | | Instagram | TikTok | YouTube |
 |---|---|---|---|
 | Sign-in | Access token from the Meta app dashboard, renewed weekly (60-day life) | Browser sign-in (Login Kit for Desktop, PKCE) | Browser sign-in (Google desktop OAuth, PKCE) |
-| Upload | Resumable reel container → `rupload.facebook.com` → `media_publish` | Content Posting API, 10 MB chunks; direct post or send to drafts | Resumable upload, 8 MB chunks |
+| Upload | Resumable reel container → `rupload.facebook.com` → `media_publish` | Content Posting API, one chunk up to 64 MB, 10 MB chunks above; direct post or send to drafts | Resumable upload, 8 MB chunks |
 | Schedule | Sent by ClipManager at the time | Sent by ClipManager at the time | Uploaded now, YouTube publishes at the time (`publishAt`) |
 | Stats | Followers, posts, likes, views per post | Followers, likes, videos, views per video | Subscribers, views, videos, likes per video |
 
@@ -56,8 +56,8 @@ it's lost, installed copies can't accept updates any more and everyone has to re
 
 ## Platform limits to know
 
-- **YouTube:** uploads from an API project that hasn't passed Google's audit are locked to private.
-  Each upload costs 1,600 of the default 10,000 daily quota units (about 6 uploads a day). With the
+- **YouTube:** an API project may upload 100 videos a day by default, shared by everyone using its keys
+  (raising that needs Google's audit; uploads can be public without one since 2 November 2026). With the
   consent screen in "Testing", Google expires the sign-in every 7 days; set it to "In production".
 - **TikTok:** until TikTok audits the app, direct posts are private ("Only me"), the TikTok account must
   be private while posting, and at most 5 accounts can post per day. "Send to TikTok drafts" avoids that.

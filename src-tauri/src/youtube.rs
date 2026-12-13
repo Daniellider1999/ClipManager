@@ -92,6 +92,12 @@ pub async fn refresh(st: &AppState, refresh_token: &str) -> Res<TokenSet> {
     })
 }
 
+/// Tell Google to withdraw ClipManager's access. YouTube's policy requires this when the user disconnects.
+pub async fn revoke(http: reqwest::Client, token: String) -> bool {
+    let r = http.post("https://oauth2.googleapis.com/revoke").form(&[("token", token.as_str())]).send().await;
+    matches!(r, Ok(r) if r.status().is_success())
+}
+
 async fn get(st: &AppState, token: &str, path: &str, query: &[(&str, &str)]) -> Res<Value> {
     let r = st.http.get(format!("{API}/{path}")).bearer_auth(token).query(query).send().await.ctx("YouTube")?;
     if !r.status().is_success() {
@@ -127,12 +133,10 @@ pub async fn overview(st: &AppState, token: &str) -> Res<Overview> {
         return Ok(ov);
     }
     let vids = get(st, token, "videos", &[("part", "snippet,statistics"), ("id", &ids.join(","))]).await?;
-    let mut likes = 0u64;
     for v in vids["items"].as_array().cloned().unwrap_or_default() {
         let sn = &v["snippet"];
         let s = &v["statistics"];
         let id = v["id"].as_str().unwrap_or_default().to_string();
-        likes += num(&s["likeCount"]).unwrap_or(0);
         ov.videos.push(VideoStat {
             url: Some(format!("https://www.youtube.com/watch?v={id}")),
             id,
@@ -147,8 +151,6 @@ pub async fn overview(st: &AppState, token: &str) -> Res<Overview> {
             comments: num(&s["commentCount"]),
         });
     }
-    ov.total_likes = Some(likes);
-    ov.note = Some("Likes are summed over the 25 latest videos.".into());
     Ok(ov)
 }
 

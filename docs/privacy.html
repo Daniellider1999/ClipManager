@@ -2,7 +2,7 @@
 <header><div class="wrap"><a class="brand" href="./"><img src="icon.svg" alt="">ClipManager</a><nav><a href="privacy.html" aria-current="page">Privacy</a><a href="terms.html">Terms</a><a href="https://github.com/Daniellider1999/ClipManager">GitHub</a></nav></div></header>
 <main><div class="wrap">
 <h1>Privacy Policy</h1>
-<p class="meta">Last updated: 11 December 2026</p>
+<p class="meta">Last updated: 13 December 2026</p>
 
 <div class="box"><b>Short version:</b> ClipManager runs on your computer. The developer does not run any server and never receives your videos, captions, account details or sign-in tokens. The app sends data only to the platforms you connect yourself (Instagram, TikTok, YouTube) and checks GitHub for updates.</div>
 
@@ -13,7 +13,7 @@
 <h2>2. What the app accesses</h2>
 <table>
 <tr><th>Data</th><th>Why</th><th>Where it is kept</th></tr>
-<tr><td>Video files you import, their captions, titles, tags and schedule</td><td>To upload and schedule your posts</td><td>On your PC only (your video folder and the app's <code>state.json</code> in <code>%APPDATA%</code>)</td></tr>
+<tr><td>Video files you import, their captions, titles and schedule</td><td>To upload and schedule your posts</td><td>On your PC only (your video folder and the app's <code>state.json</code> in <code>%APPDATA%</code>)</td></tr>
 <tr><td>Sign-in tokens for the accounts you connect</td><td>To upload on your behalf and read your post stats</td><td>Windows Credential Manager on your PC</td></tr>
 <tr><td>Basic profile info (name, username, profile picture)</td><td>To show which account you are posting to</td><td>On your PC only</td></tr>
 <tr><td>Statistics for your own posts and account (views, likes, comments, followers)</td><td>To show the Insights page and dashboard</td><td>On your PC only, refreshed on demand</td></tr>
@@ -25,7 +25,7 @@
 <h3>YouTube (Google)</h3>
 <p>ClipManager uses the YouTube API Services. With your permission it requests these scopes:</p>
 <ul>
-<li><code>youtube.upload</code> to upload your videos as Shorts, with the title, description, tags, visibility and “made for kids” setting you choose;</li>
+<li><code>youtube.upload</code> to upload your videos as Shorts, with the title, description, visibility and “made for kids” setting you choose;</li>
 <li><code>youtube.readonly</code> to show your channel name and the statistics of your own videos.</li>
 </ul>
 <p>By connecting YouTube you also agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>, and your data is also subject to the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>. You can revoke ClipManager's access at any time on the <a href="https://myaccount.google.com/permissions">Google security settings page</a>.</p>
@@ -35,12 +35,12 @@
 <p>With your permission ClipManager requests <code>user.info.basic</code>, <code>user.info.profile</code> and <code>user.info.stats</code> (to show your account and follower counts), <code>video.list</code> (to show the stats of your videos), and <code>video.upload</code> and <code>video.publish</code> (to send your videos to TikTok with the caption, privacy level and interaction settings you pick before each post). Nothing is posted without your explicit action. Your use of TikTok is governed by TikTok's <a href="https://www.tiktok.com/legal/terms-of-service">Terms of Service</a> and <a href="https://www.tiktok.com/legal/privacy-policy">Privacy Policy</a>. You can remove access in the TikTok app under Settings → Security → Manage app permissions.</p>
 
 <h3>Instagram (Meta)</h3>
-<p>ClipManager uses the Instagram API with Instagram Login for professional (Business or Creator) accounts. It uses your profile information, publishes Reels you choose to post (with your caption) and reads insights for your own posts. Your use of Instagram is governed by the <a href="https://help.instagram.com/581066165581870">Instagram Terms of Use</a> and the <a href="https://privacycenter.instagram.com/policy">Meta Privacy Policy</a>. You can remove access in Instagram under Settings → Website permissions → Apps and websites.</p>
+<p>ClipManager uses the Instagram API for professional (Business or Creator) accounts. You sign in with Facebook (Facebook Login for Business) and choose the Instagram account to share. It uses your profile information, publishes Reels you choose to post (with your caption) and reads insights for your own posts. Your use of Instagram is governed by the <a href="https://help.instagram.com/581066165581870">Instagram Terms of Use</a> and the <a href="https://privacycenter.instagram.com/policy">Meta Privacy Policy</a>. You can remove access in your Facebook settings under Business integrations.</p>
 
 <h2>4. Network connections</h2>
 <p>The app connects only to:</p>
 <ul>
-<li>the APIs of the platforms you connect (<code>googleapis.com</code>, <code>accounts.google.com</code>, <code>open.tiktokapis.com</code>, <code>tiktok.com</code>, <code>instagram.com</code>, <code>graph.instagram.com</code>);</li>
+<li>the APIs of the platforms you connect (<code>googleapis.com</code>, <code>accounts.google.com</code>, <code>open.tiktokapis.com</code>, <code>tiktok.com</code>, <code>facebook.com</code>, <code>graph.facebook.com</code>, <code>rupload.facebook.com</code>, <code>instagram.com</code>, <code>graph.instagram.com</code>);</li>
 <li>this website, only as a pass-through page during Instagram sign-in (it forwards the sign-in answer to the app on your computer and stores nothing);</li>
 <li><code>github.com</code>, to check for and download app updates. Like any website, GitHub can see your IP address when this happens; see the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</li>
 </ul>
@@ -49,8 +49,8 @@
 <h2 id="deletion">5. Deleting your data</h2>
 <p>All data lives on your computer, so you stay in full control:</p>
 <ol>
-<li><b>Disconnect an account:</b> in ClipManager open <i>Accounts</i> and click <i>Disconnect</i>. This deletes that account's tokens from Windows Credential Manager and its profile data from the app.</li>
-<li><b>Revoke access at the platform:</b> use the links in section 3 (Google security settings, TikTok “Manage app permissions”, Instagram “Apps and websites”).</li>
+<li><b>Disconnect an account:</b> in ClipManager open <i>Accounts</i> and click <i>Disconnect</i>. This deletes that account's tokens from Windows Credential Manager and its profile data from the app. For YouTube it also withdraws ClipManager's access at Google. Videos already on YouTube are not affected.</li>
+<li><b>Revoke access at the platform:</b> use the links in section 3 (Google security settings, TikTok “Manage app permissions”, Facebook “Business integrations”).</li>
 <li><b>Remove everything:</b> uninstall ClipManager, then delete the folder <code>%APPDATA%\com.clipmanager.app</code> and any entries starting with “ClipManager” in Windows Credential Manager.</li>
 </ol>
 <p>Posts you already published stay on the platforms; delete them there if you want them gone. The developer holds no copy of your data, so there is nothing further to request. If you still have a question, open an issue on GitHub.</p>
