@@ -45,16 +45,16 @@ when a clip is too long or has the wrong shape for a platform.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/readme/home.webp" alt="Home dashboard"><br><b>Dashboard</b><br>What's next, how often you post and where every clip stands. Choose, reorder and resize the tiles.</td>
-    <td width="50%"><img src="docs/readme/calendar.webp" alt="Calendar view"><br><b>Calendar</b><br>Planned and posted clips by day, coloured by platform.</td>
+    <td width="50%" valign="top"><img src="docs/readme/home.webp" alt="Home dashboard"><br><b>Dashboard</b><br>What's next, how often you post and where every clip stands. Choose, reorder and resize the tiles.</td>
+    <td width="50%" valign="top"><img src="docs/readme/calendar.webp" alt="Calendar view"><br><b>Calendar</b><br>Planned and posted clips by day, coloured by platform.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/board.webp" alt="Board view"><br><b>Board</b><br>Follow clips from Inbox to Published, with failed uploads in their own column.</td>
-    <td><img src="docs/readme/queue.webp" alt="Upload queue"><br><b>Upload queue</b><br>Live progress, speed and time left. Cancel or retry any upload.</td>
+    <td valign="top"><img src="docs/readme/board.webp" alt="Board view"><br><b>Board</b><br>Follow clips from Inbox to Published, with failed uploads in their own column.</td>
+    <td valign="top"><img src="docs/readme/queue.webp" alt="Upload queue"><br><b>Upload queue</b><br>Live progress, speed and time left. Cancel or retry any upload.</td>
   </tr>
   <tr>
-    <td><img src="docs/readme/insights.webp" alt="Insights page"><br><b>Insights</b><br>Followers, views, likes and comments for your latest videos.</td>
-    <td><img src="docs/readme/light.webp" alt="Light theme"><br><b>Your look</b><br>Dark, midnight or light theme, six accent colours and three navigation layouts.</td>
+    <td valign="top"><img src="docs/readme/insights.webp" alt="Insights page"><br><b>Insights</b><br>Followers, views, likes and comments for your latest videos.</td>
+    <td valign="top"><img src="docs/readme/light.webp" alt="Light theme"><br><b>Your look</b><br>Dark, midnight or light theme, six accent colours and three navigation layouts.</td>
   </tr>
 </table>
 
