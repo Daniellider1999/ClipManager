@@ -9,7 +9,12 @@
   <img src="https://img.shields.io/badge/license-MIT-A6DC4A?style=for-the-badge&labelColor=1b1030" alt="MIT license">
 </p>
 
-<h3 align="center"><a href="https://github.com/Daniellider1999/ClipManager/releases/latest">⬇️ Download for Windows</a></h3>
+> [!WARNING]
+> **ClipManager is no longer maintained (December 2026).** Development has stopped and the app's Google, TikTok and
+> Meta connections have been shut down, so signing in to the platforms from the released app no longer works.
+> The code stays here under the MIT license for anyone who wants to learn from it or run it with their own API keys.
+> If you just want to post clips to several platforms, look at an actively maintained tool such as
+> [Postiz](https://github.com/gitroomhq/postiz-app).
 
 <p align="center">
   <a href="#features">Features</a> ·
